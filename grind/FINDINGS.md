@@ -663,3 +663,19 @@ Theorem 1 gives 2^n per slice (trivial), Theorem 2 at L=12 gives 1521
 correct footing: Yasunaga's bounds do not tighten 1023 for our problem;
 501+ remains open. The "L=12 cap 491, headroom 288/491" observation from
 the F22 discussion is RETRACTED - it was for the wrong problem.
+
+F23. CEILING TIGHTENED: 1023 -> 839. Kulkarni-Kiyavash (arXiv:1211.3128,
+IEEE-IT 2013) closed-form bound for fixed-length binary single-deletion
+codes, |C| <= (2^n - 2)/(n-1) (verified from the paper text), applied per
+length-slice of our variable-length problem (each slice is a fixed-length
+single-deletion-correcting code since same-length pairs sit at ins/del
+distance >= 3; cross-length conflicts only reduce the total). Per-slice caps
+L=0..12: 1,1,2,3,4,7,12,21,36,63,113,204,372. Sum = 839, which beats the
+published Baker-Flack-Houghten 2008 ceiling of 1023 for the D2(12,3) cell by
+184. Witness sanity: every slice within its cap (L=4 exactly tight: 4/4).
+Credit and honesty notes: the bound is K-K's (2013), not ours; our result is
+its per-slice application to the variable-length table - a real but
+derivative improvement, stated as such. Next tightening: cross-length
+conflict constraints (future work). Grind/campaign impact: the search space
+above 482 is bounded by 839, so 501+ remains open with 357 words of room.
+Implementation: grind/lab/kk_bound.py + tests (test_kk).
