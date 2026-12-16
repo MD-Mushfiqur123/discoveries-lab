@@ -585,3 +585,20 @@ Published academic lower bound for D2(12,3) is 360
 (Baker-Flack-Houghten 2008, Congressus Numerantium 186, bounds table
 360-1023); our 482 witness improves the lower bound by +122. No claim
 beyond 482.
+
+## F20. Rust kernel (d2kernel): 4-word front fully exhausted, zero beats
+
+New Rust kernel grind/rustkernel (std-only, no dependencies): rebuilds
+the full 8191-word conflict graph via LCS, ports chain_attack exactly
+(degree-filtered pool, internally-independent combos, exact BnB refill
+with clique-cover pruning), now multithreaded (atomic combo
+distribution).
+
+Differential gate vs Python on the 482 witness (m=2, deg<=1 pool):
+pool 11=11, solved 52=52, beats 0=0. Both implementations agree.
+
+Full tier3 run (m=4, deg<=2 pool, 171 words): 35,208,615 combos,
+28,942,543 exactly solved, 0 timeouts, 0 beats, 402 s wall time at
+~93k combos/s with 4 threads (~55x the Python rate). The 4-word
+insertion front on the deg<=2 pool is now 100% exhausted. No claim
+beyond 482.
