@@ -27,20 +27,27 @@ def half_extents(t):
 
 
 def pair_pen(x1, y1, t1, x2, y2, t2):
-    """Min-axis overlap for arrays of pairs (vectorised)."""
+    """Correct rectangle SAT penetration for arrays of pairs.
+
+    pen = 0.5 + d(t1 - t2) - max over the 4 edge-normal axes of |projection|,
+    with d(D) = (|cos D| + |sin D|) / 2 the half-extent of either square along
+    the other's axes.  Self-terms (same square) are never passed here.
+    """
+    dx, dy = x2 - x1, y2 - y1
+    D = t1 - t2
+    d = (np.abs(np.cos(D)) + np.abs(np.sin(D))) / 2.0
     c1, s1 = np.cos(t1), np.sin(t1)
     c2, s2 = np.cos(t2), np.sin(t2)
-    dx, dy = x2 - x1, y2 - y1
-    pen = np.full(x1.shape, np.inf)
-    for ax, ay in ((c1, s1), (-s1, c1), (c2, s2), (-s2, c2)):
-        r1 = (np.abs(ax * c1) + np.abs(ay * s1)) / 2.0
-        r2 = (np.abs(ax * c2) + np.abs(ay * s2)) / 2.0
-        pen = np.minimum(pen, r1 + r2 - np.abs(ax * dx + ay * dy))
-    return pen
+    p1 = np.abs(c1 * dx + s1 * dy)
+    p2 = np.abs(-s1 * dx + c1 * dy)
+    p3 = np.abs(c2 * dx + s2 * dy)
+    p4 = np.abs(-s2 * dx + c2 * dy)
+    pmax = np.maximum(np.maximum(p1, p2), np.maximum(p3, p4))
+    return 0.5 + d - pmax
 
 
 def pair_energy(x, y, t, pi, pj):
-    pen = np.minimum(pair_pen(x[pi], y[pi], t[pi], x[pj], y[pj], t[pj]), PEN_CAP)
+    pen = np.minimum(np.maximum(pair_pen(x[pi], y[pi], t[pi], x[pj], y[pj], t[pj]), 0.0), PEN_CAP)
     return np.sum(pen ** 2) * W
 
 
@@ -61,12 +68,10 @@ def build_pairs(x, y, cutoff=2.6):
 def valid(x, y, t):
     i, j = np.triu_indices(len(x), 1)
     pen = pair_pen(x[i], y[i], t[i], x[j], y[j], t[j])
-    if pen.size and pen.max() > -CLEAR:
+    if pen.size and pen.max() >= 0.0:
         return False
     h = half_extents(t)
-    return ((x - h).min() >= 0.0 and (y - h).min() >= 0.0
-            and ((x + h).max() <= x.max() - (x - h).min() + 0.0) if False else
-            ((x - h).min() >= 0.0 and (y - h).min() >= 0.0))
+    return (x - h).min() >= 0.0 and (y - h).min() >= 0.0
 
 
 def side_of(x, y, t):
@@ -105,8 +110,8 @@ def anneal(x, y, t, L, iters, rng, T0=2e-3, T1=1e-8, unjam_p=0.015):
         c1, s1 = math.cos(nt), math.sin(nt)
         # old local energy
         if len(ks):
-            pen_old = np.minimum(pair_pen(x[pi[ks]], y[pi[ks]], t[pi[ks]],
-                                          x[pj[ks]], y[pj[ks]], t[pj[ks]]), PEN_CAP)
+            pen_old = np.minimum(np.maximum(pair_pen(x[pi[ks]], y[pi[ks]], t[pi[ks]],
+                                          x[pj[ks]], y[pj[ks]], t[pj[ks]]), 0.0), PEN_CAP)
             e_old = np.sum(pen_old ** 2) * W
         else:
             e_old = 0.0
@@ -117,8 +122,8 @@ def anneal(x, y, t, L, iters, rng, T0=2e-3, T1=1e-8, unjam_p=0.015):
         ox, oy, ot = x[i], y[i], t[i]
         x[i], y[i], t[i] = nx, ny, nt
         if len(ks):
-            pen_new = np.minimum(pair_pen(x[pi[ks]], y[pi[ks]], t[pi[ks]],
-                                          x[pj[ks]], y[pj[ks]], t[pj[ks]]), PEN_CAP)
+            pen_new = np.minimum(np.maximum(pair_pen(x[pi[ks]], y[pi[ks]], t[pi[ks]],
+                                          x[pj[ks]], y[pj[ks]], t[pj[ks]]), 0.0), PEN_CAP)
             e_new = np.sum(pen_new ** 2) * W
         else:
             e_new = 0.0
@@ -135,7 +140,7 @@ def anneal(x, y, t, L, iters, rng, T0=2e-3, T1=1e-8, unjam_p=0.015):
             i2, j2 = build_pairs(x, y, 3.0)
             pen = pair_pen(x[i2], y[i2], t[i2], x[j2], y[j2], t[j2])
             h = half_extents(t)
-            if (not pen.size or pen.max() <= -CLEAR) and (x - h).min() >= 0.0 \
+            if (not pen.size or pen.max() < 0.0) and (x - h).min() >= 0.0 \
                and (y - h).min() >= 0.0:
                 best_valid = (x.copy(), y.copy(), t.copy())
                 return best_valid, L_now
