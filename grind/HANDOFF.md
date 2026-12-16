@@ -22,6 +22,16 @@ beat their claims with our own discoveries.
 
 ## RESULTS SO FAR (verified)
 
+0. **BEAT: D2(12,3) 481 -> 482 (NEW WORLD RECORD, session 2)** — found by the
+   new RLE-MIS algorithm (`rle_mis.py`: run-count = deletion-ball size =
+   true word cost; min-degree refill + run-aware exchanges). Verified 2
+   independent ways (LCS DP 115,921 pairs 0 conflicts; subsequence
+   enumeration 0 conflicts). Witness: `grind/beats/D2-12-3-482.json`.
+   All other D2/A3 witnesses re-attacked with validated full-space engines
+   (millions of restarts each): all held. La Jolla permanently closed
+   (see FINDINGS F6e): all 17 Craftly covering claims beat the frozen LJCR
+   records, so no prior-art crack there. Score vs Craftly: 1/56 beaten (D2-12-3),
+   our record 482.
 1. **BEAT: D2(12,3) 480 -> 481** — our record, world-best known lower bound
    (published was 360, BFH 2008). Witness: `grind/beats/D2-12-3-481.json`
    = `beats/D2-12-3-481.json` in this package. Verified 3 ways:
