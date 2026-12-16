@@ -649,3 +649,33 @@ the ceiling at our small n; ceiling stays 1023 and 500+ remains open.
 Bonus: per-length caps are concrete pruning targets for the engines.
 Witness slice sizes: L=12 has 288 words (cap 491), L=11 has 150 (cap
 275) - caps not binding, real headroom. No claim beyond 482.
+
+F22b (CORRECTION to F22). F22 applied Yasunaga with d=5, assuming our
+code is 2-deletion-correcting. WRONG premise: our verified codes enforce
+minimum insert/delete distance 3 (verify_two_method uses d=3; the kernel
+conflict edge is distance < 3). A distance-3 code does NOT have disjoint
+radius-2 deletion balls: two words at distance 3 share a common <=2-deletion
+descendant. So the F22 caps (Thm1 sum 1275, Thm2 sum 1124, L=12 -> 491)
+describe the stricter 2-deletion problem - a different code family - and do
+NOT bound our problem. Recomputed with d=3 (our actual constraint):
+Theorem 1 gives 2^n per slice (trivial), Theorem 2 at L=12 gives 1521
+(looser than the 1023 total ceiling). Bottom line UNCHANGED and now on the
+correct footing: Yasunaga's bounds do not tighten 1023 for our problem;
+501+ remains open. The "L=12 cap 491, headroom 288/491" observation from
+the F22 discussion is RETRACTED - it was for the wrong problem.
+
+F23. CEILING TIGHTENED: 1023 -> 839. Kulkarni-Kiyavash (arXiv:1211.3128,
+IEEE-IT 2013) closed-form bound for fixed-length binary single-deletion
+codes, |C| <= (2^n - 2)/(n-1) (verified from the paper text), applied per
+length-slice of our variable-length problem (each slice is a fixed-length
+single-deletion-correcting code since same-length pairs sit at ins/del
+distance >= 3; cross-length conflicts only reduce the total). Per-slice caps
+L=0..12: 1,1,2,3,4,7,12,21,36,63,113,204,372. Sum = 839, which beats the
+published Baker-Flack-Houghten 2008 ceiling of 1023 for the D2(12,3) cell by
+184. Witness sanity: every slice within its cap (L=4 exactly tight: 4/4).
+Credit and honesty notes: the bound is K-K's (2013), not ours; our result is
+its per-slice application to the variable-length table - a real but
+derivative improvement, stated as such. Next tightening: cross-length
+conflict constraints (future work). Grind/campaign impact: the search space
+above 482 is bounded by 839, so 501+ remains open with 357 words of room.
+Implementation: grind/lab/kk_bound.py + tests (test_kk).
