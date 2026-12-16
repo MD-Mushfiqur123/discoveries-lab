@@ -459,3 +459,17 @@ insertion (exact, all 7,709 candidates, corrected BnB). The road to
 483 must pass through multi-word exchange chains (2+ removals) or a
 globally different construction — consistent with all engine
 evidence. No claim beyond 482; this strengthens its defense.
+
+## F13. Double-insertion attack (in progress)
+
+pair_attack.py: for pairs of outside words (both with code-conflict
+degree <= 5, pair not mutually conflicting, combined conflict size
+<= 12), remove the combined conflict set exactly, insert both words,
+and re-solve the hole with the corrected clique-cover BnB.
+
+First 482s of runtime: 724,518 pairs solved to exact completion,
+ZERO timeouts, ZERO beats. Full pool is 5,176,153 pairs; the full
+run continues in the background. If it exhausts with no beat, the
+record is proven stable under 2-word insertion as well, and the
+road to 483 narrows to 3+ word chains or a globally different
+construction. No claim beyond 482.
