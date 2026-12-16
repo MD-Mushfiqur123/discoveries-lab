@@ -169,6 +169,8 @@ struct SCtx<'a> {
     nb: i64,
     m: usize,
     dpr: f64,
+    max_combos: u64,
+    stop: u64,
     solved: &'a AtomicU64,
     timed: &'a AtomicU64,
     combo: &'a AtomicU64,
@@ -228,6 +230,15 @@ fn refill_frontier(adj: &[Mask], full: &Mask, cand: &Mask, deadline: Instant, ti
         let lb = *bestup.lock().unwrap();
         if lb > best { best = lb; }
         let mut nextv = next.into_inner().unwrap();
+        if nextv.len() > 4096 {
+            nextv.sort_by(|x, y| x.2 .0.cmp(&y.2 .0));
+            nextv.dedup_by(|a, b| {
+                if a.2 .0 == b.2 .0 {
+                    if a.0 > b.0 { b.0 = a.0; }
+                    true
+                } else { false }
+            });
+        }
         if nextv.len() > CAP {
             for (cnt, chosen, av) in nextv.drain(..) {
                 if av.is_zero() { if cnt > best { best = cnt; } continue; }
@@ -257,6 +268,7 @@ fn refill_frontier(adj: &[Mask], full: &Mask, cand: &Mask, deadline: Instant, ti
 }
 
 fn rec(ctx: &SCtx, idxs: &mut Vec<usize>, startv: usize, depth: usize, nthreads: usize) {
+    if ctx.combo.load(Ordering::SeqCst) >= ctx.stop { return; }
     if depth == ctx.m {
         let mut wmask = Mask::zero();
         for &a in idxs.iter() { wmask.set(ctx.pool[a].1); }
@@ -312,6 +324,7 @@ fn main() {
     let mut dpr: f64 = 2.0;
     let mut threads: usize = 4;
     let mut max_combos: u64 = u64::MAX;
+    let mut stop: u64 = u64::MAX;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
@@ -322,6 +335,7 @@ fn main() {
             "--dpr" => { dpr = args[i + 1].parse().unwrap(); i += 2; }
             "--threads" => { threads = args[i + 1].parse().unwrap(); i += 2; }
             "--max-combos" => { max_combos = args[i + 1].parse().unwrap(); i += 2; }
+            "--stop-combos" => { stop = args[i + 1].parse().unwrap(); i += 2; }
             _ => { i += 1; }
         }
     }
@@ -371,7 +385,7 @@ fn main() {
     let dl = t_start + Duration::from_secs_f64(budget);
 
     {
-        let ctx = SCtx { adj: &g.adj, pool: &pool, words: &g.words, s, full, nb, m, dpr, solved: &solved_c, timed: &timed_c, combo: &combo_c, beats: &beats, dl, t_start };
+        let ctx = SCtx { adj: &g.adj, pool: &pool, words: &g.words, s, full, nb, m, dpr, max_combos, stop, solved: &solved_c, timed: &timed_c, combo: &combo_c, beats: &beats, dl, t_start };
         std::thread::scope(|sc| {
             for _t in 0..threads {
                 sc.spawn(|| {

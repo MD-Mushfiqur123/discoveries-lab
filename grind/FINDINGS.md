@@ -624,3 +624,28 @@ Performance (CPU): frontier refill is ~2.8x slower than recursive BnB
 (316 s vs 114 s on the m=3 workload) - expected; its payoff is
 GPU-parallel level processing, not CPU speed. Production exhaustion
 stays on the recursive kernel. No claim beyond 482.
+
+F22. Yasunaga (arXiv:2107.01785v3) Theorems 1+2 implemented EXACTLY from
+the paper text (grind/lab/yasunaga.py) and applied to our setting. The
+paper's Theorem 2 (Elias-type): |C| <= floor(((n+t)d/((n+t)d-2nt)) *
+q^(n+t)/I_q(n,t)) for t < nd/(2n-d), d = min Levenshtein distance. Our
+2-deletion-correcting code has disjoint radius-2 deletion balls, which
+forces Levenshtein distance >= 5 per fixed-length slice (proof in the
+module docstring), so d=5, q=2 per slice L=2..12. I_q(n,t) computed by
+exact enumeration with an assertion that insertion-ball size is constant
+across sampled words (paper's lemma, verified computationally for all
+used (n,t)).
+
+Per-length caps (Thm1 / Thm2 / best):
+  L=2: -/-/1   L=3: 3/3/3     L=4: 5/6/5    L=5: 9/10/9
+  L=6: 16/17/16  L=7: 28/29/28  L=8: 51/50/50
+  L=9: 93/88/88  L=10: 170/155/155  L=11: 315/275/275
+  L=12: 585/491/491
+SUM Theorem1 = 1275, SUM Theorem2 = 1124. Both LOOSER than the published
+Baker-Flack-Houghten 1023 ceiling. Conclusion (supersedes the rough 1773
+estimate from the earlier survey pass): Yasunaga's bounds do not improve
+the ceiling at our small n; ceiling stays 1023 and 500+ remains open.
+
+Bonus: per-length caps are concrete pruning targets for the engines.
+Witness slice sizes: L=12 has 288 words (cap 491), L=11 has 150 (cap
+275) - caps not binding, real headroom. No claim beyond 482.
