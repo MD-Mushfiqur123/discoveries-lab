@@ -473,3 +473,23 @@ run continues in the background. If it exhausts with no beat, the
 record is proven stable under 2-word insertion as well, and the
 road to 483 narrows to 3+ word chains or a globally different
 construction. No claim beyond 482.
+
+## F14. EXHAUSTIVE 2-removal proof: the 482 record survives ALL of them
+
+two_removal.py: for EVERY one of the 115,921 unordered pairs of code
+words, remove the pair and re-solve the hole with the corrected
+clique-cover BnB to exact completion.
+
+Result: 115,921 / 115,921 solved exactly, ZERO timeouts, ZERO beats,
+61 seconds total.
+
+Combined stability proofs for the 482 record so far:
+1. F12: all 7,709 single insertions (exact) — no 483.
+2. F14: all 115,921 two-removals with exact refill — no 483.
+3. F13 (running): 5.1M double-insertion pairs.
+
+Consequence: any 483 must differ from the record by removing 3+ words
+(family of attacks now running in the background) or be a globally
+different construction. This is strong, checkable evidence that 482
+is the exact optimum of its basin; the record's defense is now
+mathematically documented, not just empirically observed.
