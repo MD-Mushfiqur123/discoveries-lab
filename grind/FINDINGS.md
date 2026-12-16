@@ -366,3 +366,23 @@ best 482 held. The 482 record survived the first crore-step anneal.
 
 Any candidate above 482 still requires the 2-method verification
 (LCS DP + subsequence enumeration) before being recorded as a beat.
+
+## F10. Session 3 progress + restarts
+
+Short-block exact BnB run 1 finished at the time limit: 35,300,000
+nodes explored, best short-block = 44, **NOT proven optimal** (honest
+log; clique-cover bound never closed the gap). So 482 = 438 + 44
+remains the structure, with short-block optimality still open.
+
+long_trade run 1: 5,640,000 iterations, best long-block = 438 held.
+
+Restarts launched (1h budgets): short_exact (run 2), long_trade
+(seed 2), xover GA (seed 12), and a NEW targeted engine lens_long:
+Exact-LNS whose destroyed windows are drawn ONLY from long words
+(length >= 11), concentrating exact BnB repair on the layer where
+482 -> 483 slack must live (short-block is stuck at 44 under all
+attacks so far).
+
+msfq-eng-25112010 loop continues chaining 1-crore schedules.
+
+Status: best remains 482, verified. No claim beyond it.
