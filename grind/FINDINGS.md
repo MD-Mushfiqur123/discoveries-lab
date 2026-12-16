@@ -319,3 +319,30 @@ Goal: design a new algebraic construction toward 500+.
    restarts, and class-coherent rebuilds. The road to 500+ is a genuinely
    open construction problem — we are at the published frontier (360 -> ours
    481), and every engine we build defends the record instead of breaking it.
+
+## F8. Exact-LNS engine (session 3)
+
+New algorithm class, distinct from all prior engines: windowed Large
+Neighborhood Search with EXACT branch-and-bound repair (Tomita-style,
+greedy-coloring upper bound). Prior engines repaired destroyed windows
+randomly/greedily; lens.py destroys a random subset R (k in 12..80 words)
+of the incumbent and re-solves the induced neighborhood to PROVEN
+optimality within a time deadline.
+
+Two engine bugs caught during bring-up (both fixed before any claim):
+1. BnB incumbent seeded with popcount(Skeep) instead of 0, so the root
+   UB always pruned and the engine was a no-op. Fixed.
+2. Repair returned only the BnB chosen-mask, dropping Skeep (the cur=20
+   anomaly in the first log). Fixed: return Skeep OR bnb.best_mask.
+
+Current state (seed 21, /tmp/grind/lens.py): more than 40k windows
+solved to exact optimality (opt counter, zero timeouts), none beats
+482. Strong local-optimality evidence: 482 is exact-optimal under
+random 12..80-word window destruction with coloring-bound BnB.
+
+Aliveness proof method (for audit): two CPU-time samples 25s apart per
+PID; all 5 engines advanced ~20s CPU each (100 percent of one core).
+
+Verifiers note: any candidate above 482 from any engine still requires
+the 2-method verification (LCS DP + subsequence enumeration) before
+being recorded as a beat.
