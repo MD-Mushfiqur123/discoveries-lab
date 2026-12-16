@@ -649,3 +649,17 @@ the ceiling at our small n; ceiling stays 1023 and 500+ remains open.
 Bonus: per-length caps are concrete pruning targets for the engines.
 Witness slice sizes: L=12 has 288 words (cap 491), L=11 has 150 (cap
 275) - caps not binding, real headroom. No claim beyond 482.
+
+F22b (CORRECTION to F22). F22 applied Yasunaga with d=5, assuming our
+code is 2-deletion-correcting. WRONG premise: our verified codes enforce
+minimum insert/delete distance 3 (verify_two_method uses d=3; the kernel
+conflict edge is distance < 3). A distance-3 code does NOT have disjoint
+radius-2 deletion balls: two words at distance 3 share a common <=2-deletion
+descendant. So the F22 caps (Thm1 sum 1275, Thm2 sum 1124, L=12 -> 491)
+describe the stricter 2-deletion problem - a different code family - and do
+NOT bound our problem. Recomputed with d=3 (our actual constraint):
+Theorem 1 gives 2^n per slice (trivial), Theorem 2 at L=12 gives 1521
+(looser than the 1023 total ceiling). Bottom line UNCHANGED and now on the
+correct footing: Yasunaga's bounds do not tighten 1023 for our problem;
+501+ remains open. The "L=12 cap 491, headroom 288/491" observation from
+the F22 discussion is RETRACTED - it was for the wrong problem.
