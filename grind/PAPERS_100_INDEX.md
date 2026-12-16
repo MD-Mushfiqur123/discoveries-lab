@@ -1,0 +1,100 @@
+- 0708.3627 — Optimizing Replica Exchange Moves For Molecular Dynamics
+- 0709.2989 — Simulated Annealing: Rigorous finite-time guarantees for optimization on continuous domains
+- 0711.3213 — Satisfying the fluctuation theorem in free energy calculations with Hamiltonian replica exchange
+- 0712.1008 — Quantum Simulated Annealing
+- 0804.0722 — A Memetic Algorithm for the Generalized Traveling Salesman Problem
+- 0901.4833 — Solving Maximum Clique Problem for Protein Structure Similarity
+- 0906.0862 — A Memetic Algorithm for the Multidimensional Assignment Problem
+- 0906.5070 — Integrating Genetic Algorithm, Tabu Search Approach for Job Shop Scheduling
+- 0912.1503 — $q$-Analogs for Steiner Systems and Covering Designs
+- 0912.3461 — Application of Graph Coloring to Biological Networks
+- 1002.2186 — A Survivability Strategy in Route Optimization Mobile Network by Memetic Algorithm
+- 1004.0574 — A Comparison between Memetic algorithm and Genetic algorithm for the cryptanalysis of Simplified Data Encryption Standard algorithm
+- 1004.2057 — Replica-Exchange Molecular Dynamics Simulations for Various Constant Temperature Algorithms
+- 1006.4247 — Speeding up parallel tempering simulations
+- 1008.1343 — Spectrum of Sizes for Perfect Deletion-Correcting Codes
+- 1011.3804 — Generalized covering designs and clique coverings
+- 1104.1138 — Monte Carlo Methods for Rough Free Energy Landscapes: Population Annealing and Parallel Tempering
+- 1109.2346 — Linking Search Space Structure, Run-Time Dynamics, and Problem Difficulty: A Step Toward Demystifying Tabu Search
+- 1109.5717 — Dynamic Local Search for the Maximum Clique Problem
+- 1111.1353 — An efficient implementation of the simulated annealing heuristic for the quadratic assignment problem
+- 1112.2627 — Fast Hybrid PSO and Tabu Search Approach for Optimization of a Fuzzy Controller
+- 1205.4994 — Constructions of General Covering Designs
+- 1208.2263 — A note on the Lovasz-Schrijver Semidefinite Programming Relaxation for Binary Integer Programs
+- 1211.3128 — Non-asymptotic Upper Bounds for Deletion Correcting Codes
+- 1302.6256 — Parallel Maximum Clique Algorithms with Applications to Network Analysis and Storage
+- 1302.6562 — An Improvement to Levenshtein's Upper Bound on the Cardinality of Deletion Correcting Codes
+- 1303.2546 — On the Complexity of Maximum Clique Algorithms: usage of coloring heuristics leads to the 2^(n\5) algorithm running time lower bound
+- 1306.0694 — Iterated Tabu Search Algorithm for Packing Unequal Circles in a Circle
+- 1309.3285 — A tabu search algorithm with efficient diversification strategy for high school timetabling problem
+- 1310.7741 — Greedy Graph Colouring is a Misleading Heuristic
+- 1401.1926 — A PSO and Pattern Search based Memetic Algorithm for SVMs Parameters Optimization
+- 1401.5921 — The Shape of the Search Tree for the Maximum Clique Problem, and the Implications for Parallel Branch and Bound
+- 1402.6942 — A Parallel Memetic Algorithm to Solve the Vehicle Routing Problem with Time Windows
+- 1405.4510 — A Memetic Algorithm for the Linear Ordering Problem with Cumulative Costs
+- 1407.1209 — A Bit-Parallel Russian Dolls Search for a Maximum Cardinality Clique in a Graph
+- 1407.7061 — A Parallel Branch and Bound Algorithm for the Maximum Labelled Clique Problem
+- 1409.0952 — An Integer Programming Based Bound for Locally Repairable Codes
+- 1410.7849 — A mutli-thread tabu search algorithm
+- 1410.7851 — Efficient optimisation of structures using tabu search
+- 1411.7480 — Unweighted Stochastic Local Search can be Effective for Random CSP Benchmarks
+- 1412.2104 — Comparing Monte Carlo methods for finding ground states of Ising spin glasses: population annealing, simulated annealing and parallel tempering
+- 1501.01576 — Improving image watermarking based on Tabu search by Chaos
+- 1501.03211 — Measuring free energy in parallel tempering Monte Carlo
+- 1508.01668 — Distribution of maximal clique size of the vertices for theoretical small-world networks and real-world networks
+- 1601.03030 — Simulated Quantum Annealing Can Be Exponentially Faster than Classical Simulated Annealing
+- 1604.01455 — Picking Winners in Daily Fantasy Sports Using Integer Programming
+- 1604.08448 — Exploiting variable associations to configure efficient local search algorithms in large-scale binary integer programs
+- 1605.03670 — Optimisation of power transmission systems using a discrete Tabu Search method
+- 1605.04611 — Efficiently decodable insertion/deletion codes for high-noise and high-rate regimes
+- 1605.04684 — Pole shape optimization using a Tabu search scheme
+- 1606.06025 — Efficient and High-quality Sparse Graph Coloring on the GPU
+- 1607.06201 — Faster Graph Coloring in Polynomial Space
+- 1701.08347 — Construction of Fixed Rate Non-Binary WOM Codes based on Integer Programming
+- 1702.01396 — A Tabu Search based clustering algorithm and its parallel implementation on Spark
+- 1702.06915 — Solving DCOPs with Distributed Large Neighborhood Search
+- 1703.05647 — Replicable Parallel Branch and Bound Search
+- 1704.02854 — A Memetic Algorithm for the Minimum Conductance Graph Partitioning Problem
+- 1707.00481 — Proximity results and faster algorithms for Integer Programming using the Steinitz Lemma
+- 1707.02753 — A Local-Search Algorithm for Steiner Forest
+- 1708.04071 — Efficient Systematic Encoding of Non-binary VT Codes
+- 1708.06151 — Scalable Kernelization for Maximum Independent Sets
+- 1709.07576 — EB-GLS: An Improved Guided Local Search Based on the Big Valley Structure
+- 1711.00840 — Self-assembly of a model supramolecular polymer studied by replica exchange with solute tempering
+- 1802.06289 — Faster Algorithms for Integer Programs with Block Structure
+- 1804.06173 — Memetic Algorithms Beat Evolutionary Algorithms on the Class of Hurdle Problems
+- 1804.08948 — Improved Local Search Based Approximation Algorithm for Hard Uniform Capacitated k-Median Problem
+- 1806.07848 — Correcting an ordered deletion-erasure
+- 1806.09240 — Two Deletion Correcting Codes from Indicator Vectors
+- 1810.11863 — Near-Linear Time Insertion-Deletion Codes and (1+$\varepsilon$)-Approximating Edit Distance via Indexing
+- 1811.04343 — Langevin-gradient parallel tempering for Bayesian neural learning
+- 1812.07734 — Optimality Clue for Graph Coloring Problem
+- 1903.12527 — An Upper Bound for Minimum True Matches in Graph Isomorphism with Simulated Annealing
+- 1904.12270 — On $q$-covering designs
+- 1906.03385 — Applications of Gaussian Binomials to Coding Theory for Deletion Error Correction
+- 1908.06795 — WeGotYouCovered: The Winning Solver from the PACE 2019 Implementation Challenge, Vertex Cover Track
+- 1909.01920 — Ramsey numbers of path-matchings, covering designs and 1-cores
+- 1909.10683 — Optimally Resilient Codes for List-Decoding from Insertions and Deletions
+- 1910.06201 — Graphs in which the Maxine heuristic produces a maximum independent set
+- 1910.12247 — Optimal $k$-Deletion Correcting Codes
+- 1911.01966 — A Memetic Algorithm Based on Breakout Local Search for the Generalized Travelling Salesman Problem
+- 1911.07302 — Haploid-Diploid Evolution: Nature's Memetic Algorithm
+- 2001.00624 — Analytic Continued Fractions for Regression: A Memetic Algorithm Approach
+- 2001.07709 — Adaptive Large Neighborhood Search for Circle Bin Packing Problem
+- 2003.03341 — Generalized Parallel Tempering on Bayesian Inverse Problems
+- 2004.05210 — The Linear Relaxation of an Integer Program for the Union-Closed Conjecture
+- 2004.14740 — Criss-Cross Insertion and Deletion Correcting Codes
+- 2005.09330 — Dynamic Partial Removal: A Neural Network Heuristic for Large Neighborhood Search
+- 2006.01268 — Cayley algebras give rise to $q$-Fano planes over certain infinite fields and $q$-covering designs over others
+- 2006.14875 — Anytime Parallel Tempering
+- 2007.01990 — Accelerating Nonconvex Learning via Replica Exchange Langevin Diffusion
+- 2007.10592 — Explicit two-deletion codes with redundancy matching the existential bound
+- 2008.05367 — Non-convex Learning via Replica Exchange Stochastic Gradient MCMC
+- 2008.08446 — A Maximum Independent Set Method for Scheduling Earth Observing Satellite Constellations
+- 2009.13307 — Rate-Distance Trade-offs for List-Decodable Insertion-Deletion Codes
+- 2010.05415 — Unweighted linear congruences with distinct coordinates and the Varshamov--Tenengolts codes
+- 2010.15928 — Feedback Insertion-Deletion Codes
+- 2011.04422 — Maximizing Store Revenues using Tabu Search for Floor Space Optimization
+- 2012.02372 — Guiding Principle for Minor-Embedding in Simulated-Annealing-Based Ising Machines
+- 2012.04470 — Graph Coloring with Quantum Annealing
+- 2012.10884 — Outliers Detection Is Not So Hard: Approximation Algorithms for Robust Clustering Problems Using Local Search Techniques

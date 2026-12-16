@@ -514,3 +514,29 @@ old cold-collapse failure mode is structurally eliminated. Best
 remains 482; no claim beyond it. Meanwhile the exhaustion ladder
 grew: all 91,390 four-removal quads (lowest-degree 40) exact-solved,
 zero beats.
+
+## F16. 100-paper library + msfq3 deep redesign
+
+99 arXiv PDFs downloaded via the arXiv API across 15 topic queries
+(deletion codes, MIS heuristics, SA, parallel tempering, tabu, memetic
+algorithms, LNS, BnB/clique, graph coloring, covering designs, IP
+bounds), full title index in grind/PAPERS_100_INDEX.md, PDFs in
+/tmp/grind/papers100 (68MB).
+
+msfq3-eng-25112010 (memetic parallel tempering), components by paper
+family:
+- 6-replica uneven temperature ladder + Metropolis swaps (parallel
+  tempering / replica exchange literature)
+- adaptive Lagrangian penalty per replica (penalty local search)
+- tabu memory with tenure 40 (reactive tabu search)
+- memetic crossover of the two best replicas injected hot (memetic GA)
+- exact-LNS polish with corrected clique-cover BnB (hybrid exact-
+  heuristic literature)
+- VT run-count construction bias (deletion-codes literature)
+- reactive kick on stagnation
+
+Bring-up bug fixed before any run claim: Replica.__init__ read lam
+before assignment (AttributeError); also removed a shadowed duplicate
+energy method. Engine now runs: cold replicas reach 0 conflicts,
+best=482 defended, runner chains 240s cycles for 1h. No claim beyond
+482; any beat requires external 2-method verification.
