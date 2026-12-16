@@ -540,3 +540,15 @@ before assignment (AttributeError); also removed a shadowed duplicate
 energy method. Engine now runs: cold replicas reach 0 conflicts,
 best=482 defended, runner chains 240s cycles for 1h. No claim beyond
 482; any beat requires external 2-method verification.
+
+## F17. Generalized chain-insertion module + live chain3 exhaustion
+
+New lab module grind/lab/chain_attacks.py: unified m-word insertion
+attack (build_pool degree filter + internally-independent subsets +
+combined conflict removal + exact clique-cover BnB refill). Tested on
+small spaces (3 tests, all beats re-verified by direct LCS distances).
+
+Live run: chain3 over the 173-word deg<=2 pool = 848,046 triples,
+~1,200 repairs/s, zero timeouts so far. On completion this exhausts
+all 3-word insertions built from the cheapest outside words. No claim
+beyond 482.
