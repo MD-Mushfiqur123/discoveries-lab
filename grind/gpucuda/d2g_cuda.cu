@@ -199,7 +199,8 @@ static std::vector<int> g_idxs;
 static std::ofstream g_dump;
 static int g_m = 3, g_n = 8191, g_poolcap = 65536;
 static long long g_nb = 0, g_stop = -1, g_done = 0, g_skipped = 0, g_beats = 0, g_oomTotal = 0;
-static u64 *g_dadj = nullptr, *g_dcand = nullptr, *g_dfull = nullptr, *g_dpool = nullptr;
+static u64 *g_dadj = nullptr, *g_dcand = nullptr, *g_dfull = nullptr;
+static Node *g_dpool = nullptr;
 static int *g_dbest = nullptr, *g_doom = nullptr;
 static int h_best_v = 0, h_oom_v = 0;
 
