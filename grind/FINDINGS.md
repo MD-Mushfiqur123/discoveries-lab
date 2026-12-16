@@ -493,3 +493,24 @@ Consequence: any 483 must differ from the record by removing 3+ words
 different construction. This is strong, checkable evidence that 482
 is the exact optimum of its basin; the record's defense is now
 mathematically documented, not just empirically observed.
+
+## F15. msfq2-eng-25112010: parallel-tempering redesign from a 10-paper library
+
+10 papers downloaded and indexed (grind/PAPERS.md; PDFs in
+/tmp/grind/papers). Diagnosis of msfq1's weakness: single geometric
+cooling froze replicas mid-run (cur collapsed to ~347 while best
+stayed 482; the annealer kept re-melting from the seed).
+
+msfq2 architecture (paper-engineered):
+- 5 replicas at fixed temperatures [1.5, 0.8, 0.4, 0.15, 0.05]
+  (parallel tempering, physics/0508111)
+- pairwise Metropolis replica swaps every 20k iterations
+- reactive heat kick after 400k stalled iterations (Battiti 0712.0451)
+- run-count move bias retained (VT structure, math/0207197)
+- ~13k it/s x 5 moves = ~65k moves/s; chain loop over fresh seeds
+
+Hot replica now stays hot (no freezing), cold replica polishes; the
+old cold-collapse failure mode is structurally eliminated. Best
+remains 482; no claim beyond it. Meanwhile the exhaustion ladder
+grew: all 91,390 four-removal quads (lowest-degree 40) exact-solved,
+zero beats.
