@@ -41,10 +41,29 @@ impl Mask {
         }
         out
     }
+    fn bits_iter(&self) -> BitsIter<'_> { BitsIter { words: &self.0, w: 0, base: 0, cur: 0 } }
     fn andnot(&self, other: &Mask) -> Mask {
         let mut r = *self;
         for i in 0..W { r.0[i] &= !other.0[i]; }
         r
+    }
+}
+
+struct BitsIter<'a> { words: &'a [u64], w: usize, base: usize, cur: u64 }
+impl<'a> Iterator for BitsIter<'a> {
+    type Item = usize;
+    fn next(&mut self) -> Option<usize> {
+        loop {
+            if self.cur != 0 {
+                let b = self.cur & self.cur.wrapping_neg();
+                self.cur ^= b;
+                return Some(self.base * 64 + b.trailing_zeros() as usize);
+            }
+            if self.w >= self.words.len() { return None; }
+            self.cur = self.words[self.w];
+            self.base = self.w;
+            self.w += 1;
+        }
     }
 }
 
@@ -142,7 +161,7 @@ fn clique_cover_ub(av: &Mask, adj: &[Mask]) -> i64 {
         cliques += 1;
         let mut bv = usize::MAX;
         let mut bd: i64 = -1;
-        for v in remaining.bits() {
+        for v in remaining.bits_iter() {
             let dd = (adj[v] & remaining).popcount() as i64;
             if dd > bd { bd = dd; bv = v; }
         }
@@ -171,7 +190,7 @@ struct Refill<'a> {
 impl<'a> Refill<'a> {
     fn forbidden_of(skeep: &Mask, adj: &[Mask]) -> Mask {
         let mut f = Mask::zero();
-        for v in skeep.bits() { f = f | adj[v]; }
+        for v in skeep.bits_iter() { f = f | adj[v]; }
         f
     }
 
@@ -195,7 +214,7 @@ impl<'a> Refill<'a> {
         if cnt + clique_cover_ub(av, self.adj) <= self.best { return true; }
         let mut bv = usize::MAX;
         let mut bd: i64 = -1;
-        for u in av.bits() {
+        for u in av.bits_iter() {
             let dd = (self.adj[u] & *av).popcount() as i64;
             if dd > bd { bd = dd; bv = u; }
         }
