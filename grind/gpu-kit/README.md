@@ -13,12 +13,12 @@ CUDA পোর্ট হলে একই কিট থেকেই GPU চলব
 !cargo build --release 2>&1 | tail -1
 ```
 
-সেল ২ (differential gate — হুবহু 16,808 আসতে হবে):
+সেল ২ (differential gate):
 ```python
 !cp ../../beats/D2-12-3-482.json /tmp/bench_code.json
 !./target/release/d2g chain --code /tmp/bench_code.json --m 2 --max-deg 2 --budget 600 --dpr 2 --threads 2 --max-combos 40000 | tail -1
 ```
-আউটপুট `chain DONE solved=16808 tmo=0 beats=0` হলে ইঞ্জিন নির্ভরযোগ্য ✅
+গুরুত্বপূর্ণ: সংখ্যাটা কোড ফাইলের ওপর নির্ভর করে (রিপোর beats ফাইলে 13560, পুরনো sandbox bench-এ 16808)। আসল শর্ত = CPU ও GPU উভয় রানে **হুবহু একই** সংখ্যা ও হুবহু একই sorted লাইন।
 
 সেল ৩ (আসল খোঁজা — দীর্ঘ ধাপ):
 ```bash
@@ -69,7 +69,7 @@ Notebook → Settings → Accelerator: None (CPU) বা GPU (CUDA পোর্�
 %cd grind/rustkernel
 !cargo build --release 2>&1 | tail -1
 !./target/release/d2g chain --code /tmp/bench_code.json --m 2 --max-deg 2 --budget 600 --dpr 2 --threads 1 --max-combos 40000 --dump-adj /tmp/adj.bin --refill-dump /tmp/cpu.txt | tail -1
-# প্রত্যাশা: chain DONE solved=16808 tmo=0, এবং /tmp/cpu.txt-এ 16808 লাইন
+# প্রত্যাশা: chain DONE solved=13560 tmo=0 (রিপোর beats ফাইলের জন্য), /tmp/cpu.txt-এও সেই সংখ্যক লাইন
 ```
 
 সেল C3 (GPU differential gate — হুবহু একই কম্বো সেট):
@@ -79,5 +79,5 @@ Notebook → Settings → Accelerator: None (CPU) বা GPU (CUDA পোর্�
 !sort /tmp/cpu.txt > /tmp/cpu_s.txt && sort /tmp/gpu.txt > /tmp/gpu_s.txt
 !wc -l /tmp/cpu.txt /tmp/gpu.txt && diff /tmp/cpu_s.txt /tmp/gpu_s.txt && echo "GATE PASS ✅" || echo "GATE FAIL ❌ — কোনো দাবি নয়, লগ জমা দাও"
 ```
-**PASS শর্ত:** দুটো ফাইলেই 16808 লাইন, `diff` খালি (sorted), `oom=0`।
+**PASS শর্ত:** দুটো ফাইলেই সমান সংখ্যক লাইন (রিপোর beats ফাইলে ~13560), `diff` খালি (sorted), `oom=0`।
 PASS-এর পরেই সেল ৩-এর মতো আসল খোঁচা GPU-তে চালানো শুরু হবে (v0.2 batching)।
