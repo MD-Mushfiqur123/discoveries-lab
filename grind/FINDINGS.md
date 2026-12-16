@@ -552,3 +552,20 @@ Live run: chain3 over the 173-word deg<=2 pool = 848,046 triples,
 ~1,200 repairs/s, zero timeouts so far. On completion this exhausts
 all 3-word insertions built from the cheapest outside words. No claim
 beyond 482.
+
+## F18. chain3 complete: 848,046 triples exhausted, zero beats; deg-0 pool = 0
+
+chain3 finished: 768,593 of 848,046 triples internally-independent-solved
+exactly, 0 timeouts, 0 beats (chain3_beats.json = []). Combined with
+F12-F17 this closes every local-repair front up to depth 3 on the
+deg<=2 pool.
+
+Pool-degree census on the 482 code: deg-0 words = 0 (no word can be
+added conflict-free, re-proving single-insertion exhaustion), deg<=1 =
+13 words (C(13,4)=715, C(13,5)=1,287), deg<=2 = 173 words
+(C(173,4)=36,041,955).
+
+Conclusion: 482 is a tight local optimum against all small-depth
+repairs tried so far. chain4 (tier1 m=4 deg<=1, tier2 m=5 deg<=1,
+tier3 m=4 deg<=2 chunked) auto-started via watcher. No claim beyond
+482.
