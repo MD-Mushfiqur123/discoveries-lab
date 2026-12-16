@@ -44,4 +44,40 @@ Notebook → Settings → Accelerator: None (CPU) বা GPU (CUDA পোর্�
 | d2g (GPU-shaped, level-synchronous) | ✅ লেখা, differential-প্রমাণিত |
 | frontier dedup (lossless) | ✅ করা |
 | এই কিট (cloud CPU) | ✅ এই ফাইল |
-| CUDA/wgpu পোর্ট | ⬜ বাকি — d2g-র frontier লুপ সরাসরি parallel, পোর্ট সহজ |
+| CUDA/wgpu পোর্ট | 🔶 v0.1 লেখা (`grind/gpucuda/d2g_cuda.cu`) — নিচের গেট পাস না করা পর্যন্ত engineering-in-progress |
+
+## CUDA পোর্ট v0.1 (d2g_cuda) — Colab GPU সেল
+
+**সততার নিয়ম:** এই ফাইল কখনো কম্পাইল/চালানো হয়নি (sandbox-এ nvcc নেই)।
+প্রথম চালানোতে কম্পাইল এরর বা গেট ব্যর্থতা **স্বাভাবিক** — লগ পুরোটা রাখো,
+সংশোধন করব। গেট পাস না হওয়া পর্যন্ত কোনো ফলাফলের দাবি নেই।
+
+সেল C1 (ক্লোন + কম্পাইল, T4 GPU runtime):
+```bash
+!git clone https://github.com/MD-Mushfiqur123/discoveries-lab.git
+%cd discoveries-lab
+!nvcc -O2 -o /tmp/d2g_cuda grind/gpucuda/d2g_cuda.cu 2>&1 | tail -20
+```
+কম্পাইল এরর হলে এরর লাইনগুলোই প্রথম কাজের তালিকা।
+
+সেল C2 (adj baseline ডাউম্প + রেফারেন্স):
+```python
+%cd /content/discoveries-lab
+!cp grind/beats/D2-12-3-482.json /tmp/bench_code.json
+!cp /tmp/bench_code.json /tmp/code.json
+# CPU রেফারেন্স (Rust d2g, ছোট স্টেজ):
+%cd grind/rustkernel
+!cargo build --release 2>&1 | tail -1
+!./target/release/d2g chain --code /tmp/bench_code.json --m 2 --max-deg 2 --budget 600 --dpr 2 --threads 1 --max-combos 40000 --dump-adj /tmp/adj.bin --refill-dump /tmp/cpu.txt | tail -1
+# প্রত্যাশা: chain DONE solved=16808 tmo=0, এবং /tmp/cpu.txt-এ 16808 লাইন
+```
+
+সেল C3 (GPU differential gate — হুবহু একই কম্বো সেট):
+```bash
+%cd /content/discoveries-lab
+!/tmp/d2g_cuda --code /tmp/bench_code.json --adj /tmp/adj.bin --m 2 --max-deg 2 --max-combos 40000 --refill-dump /tmp/gpu.txt
+!sort /tmp/cpu.txt > /tmp/cpu_s.txt && sort /tmp/gpu.txt > /tmp/gpu_s.txt
+!wc -l /tmp/cpu.txt /tmp/gpu.txt && diff /tmp/cpu_s.txt /tmp/gpu_s.txt && echo "GATE PASS ✅" || echo "GATE FAIL ❌ — কোনো দাবি নয়, লগ জমা দাও"
+```
+**PASS শর্ত:** দুটো ফাইলেই 16808 লাইন, `diff` খালি (sorted), `oom=0`।
+PASS-এর পরেই সেল ৩-এর মতো আসল খোঁচা GPU-তে চালানো শুরু হবে (v0.2 batching)।

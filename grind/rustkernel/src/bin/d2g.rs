@@ -171,6 +171,7 @@ struct SCtx<'a> {
     dpr: f64,
     max_combos: u64,
     stop: u64,
+    refill_dump: Option<&'a Mutex<std::io::BufWriter<fs::File>>>,
     solved: &'a AtomicU64,
     timed: &'a AtomicU64,
     combo: &'a AtomicU64,
@@ -285,6 +286,11 @@ fn rec(ctx: &SCtx, idxs: &mut Vec<usize>, startv: usize, depth: usize, nthreads:
             let mut t = false;
             let sz = refill_frontier(ctx.adj, &ctx.full, &cand, Instant::now() + Duration::from_secs_f64(ctx.dpr), &mut t, nthreads);
             if t { ctx.timed.fetch_add(1, Ordering::SeqCst); } else { ctx.solved.fetch_add(1, Ordering::SeqCst); }
+            if let Some(w) = ctx.refill_dump {
+                use std::io::Write;
+                let mut guard = w.lock().unwrap();
+                let _ = writeln!(guard, "{}", sz);
+            }
             if sz > ctx.nb {
                 let ws: Vec<String> = idxs.iter().map(|&a| String::from_utf8(ctx.words[ctx.pool[a].1].clone()).unwrap()).collect();
                 let line = format!("{{\"words\":{:?},\"conf\":{},\"size\":{}}}", ws, conf.popcount(), sz);
@@ -325,6 +331,8 @@ fn main() {
     let mut threads: usize = 4;
     let mut max_combos: u64 = u64::MAX;
     let mut stop: u64 = u64::MAX;
+    let mut dump_adj: Option<String> = None;
+    let mut refill_dump: Option<String> = None;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
@@ -336,6 +344,8 @@ fn main() {
             "--threads" => { threads = args[i + 1].parse().unwrap(); i += 2; }
             "--max-combos" => { max_combos = args[i + 1].parse().unwrap(); i += 2; }
             "--stop-combos" => { stop = args[i + 1].parse().unwrap(); i += 2; }
+            "--dump-adj" => { dump_adj = Some(args[i + 1].clone()); i += 2; }
+            "--refill-dump" => { refill_dump = Some(args[i + 1].clone()); i += 2; }
             _ => { i += 1; }
         }
     }
@@ -343,6 +353,14 @@ fn main() {
     let g = build_graph();
     let n = g.words.len();
     let full = Mask::full(n);
+    if let Some(p) = &dump_adj {
+        let mut buf = Vec::with_capacity(g.adj.len() * W);
+        for m in &g.adj { buf.extend_from_slice(&m.0); }
+        let bytes: Vec<u8> = buf.iter().flat_map(|x| x.to_le_bytes()).collect();
+        fs::write(p, &bytes).expect("dump adj");
+        println!("adj dumped: {} masks x {} words", g.adj.len(), W);
+        return;
+    }
     let widx: std::collections::HashMap<String, usize> = g
         .words
         .iter()
@@ -380,12 +398,13 @@ fn main() {
     let timed_c = AtomicU64::new(0);
     let combo_c = AtomicU64::new(0);
     let beats: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let refill_w = refill_dump.map(|p| Mutex::new(std::io::BufWriter::new(fs::File::create(p).expect("refill dump file"))));
     let next_first = AtomicUsize::new(0);
     let t_start = Instant::now();
     let dl = t_start + Duration::from_secs_f64(budget);
 
     {
-        let ctx = SCtx { adj: &g.adj, pool: &pool, words: &g.words, s, full, nb, m, dpr, max_combos, stop, solved: &solved_c, timed: &timed_c, combo: &combo_c, beats: &beats, dl, t_start };
+        let ctx = SCtx { adj: &g.adj, pool: &pool, words: &g.words, s, full, nb, m, dpr, max_combos, stop, refill_dump: refill_w.as_ref(), solved: &solved_c, timed: &timed_c, combo: &combo_c, beats: &beats, dl, t_start };
         std::thread::scope(|sc| {
             for _t in 0..threads {
                 sc.spawn(|| {
