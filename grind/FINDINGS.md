@@ -192,3 +192,19 @@ Assessment: search alone will not reach 899 (or likely even 500). The next
 real gains require designing a new VT-class construction across lengths
 (including 9/10-word layers) — an open math problem, not compute. The 481
 witness remains the world-best known lower bound for D2(12,3).
+
+## F6c. VT-construction design, first session (2 Feb 2026)
+
+Goal: design a new algebraic construction toward 500+.
+
+1. Flat-syndrome families (Levenshtein-style unions, sigma = sum i*x_i mod 13
+   across all lengths, with and without length shifts): **all fail** —
+   appending a 0 preserves sigma, so y and y.0 always collide. Cross-length
+   class arithmetic needs per-length moduli; no clean closed form found.
+2. vt_mix.py: class-coherent ILS over the 91 VT classes (refill burns whole
+   class-groups; structural moves remove entire classes). 3 seeds x ~36k
+   iterations seeded at 481: **481 held**.
+3. Status: 481 now resists exhaustive exchange algebra, 1.3M full-space ILS
+   restarts, and class-coherent rebuilds. The road to 500+ is a genuinely
+   open construction problem — we are at the published frontier (360 -> ours
+   481), and every engine we build defends the record instead of breaking it.
