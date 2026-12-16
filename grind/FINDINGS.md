@@ -175,3 +175,20 @@ from-scratch search matching the published bound.
 1. Exact/targeted reconstruction of the 14 blocks through point 24 (C(98) star).
 2. Faster D-engine (bucket by length, bitset LCS pruning) then multi-seed D2(12,3).
 3. Retry La Jolla for world-record comparison of F3 and the 17 covering claims.
+
+## F6b. Research loop, rounds 1-2: 481 defended (2 Feb 2026)
+
+Goal set by user: push D2(12,3) toward 899+. Loop status so far:
+
+- Round 1 (mis_full.py): full 8,191-node conflict graph (lengths 0-12,
+  including 9/10-bit words Craftly never used), seeded with our 481.
+  Ruin & recreate ILS, 3 seeds x ~432k restarts (1.3M total): **481 held**.
+- Round 2 (exact algebra vs 481): conflict masks for all 7,710 outside
+  candidates: 0 directly addable, remove-1->add-2 impossible,
+  remove-2->add-3 impossible, max blocker-group size 3. **481 is maximal**
+  at the same depths where 480 proved maximal.
+
+Assessment: search alone will not reach 899 (or likely even 500). The next
+real gains require designing a new VT-class construction across lengths
+(including 9/10-word layers) — an open math problem, not compute. The 481
+witness remains the world-best known lower bound for D2(12,3).
