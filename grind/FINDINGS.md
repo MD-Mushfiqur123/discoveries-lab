@@ -386,3 +386,54 @@ attacks so far).
 msfq-eng-25112010 loop continues chaining 1-crore schedules.
 
 Status: best remains 482, verified. No claim beyond it.
+
+## F11. CORRECTION: lens-family "exact optimality" claims RETRACTED;
+## lab package (grind/lab) built with validated components
+
+During the build-out of the grind.lab package, its own test suite
+caught that the greedy COLORING bound used as the branch-and-bound
+upper bound in lens.py (F8, F10) and mis_exact.py is INVALID for MIS:
+a coloring partitions the graph into independent sets, and an
+independent set may take MANY vertices from a single color class, so
+the color count is not an upper bound on the independent-set size.
+The valid Tomita-style bound is a CLIQUE COVER: partition the window
+into cliques; any independent set takes at most one vertex per clique.
+
+Consequences, stated honestly:
+1. The F8/F10 statements "N windows solved to exact optimality" are
+   RETRACTED. lens.py was over-pruning; it is a heuristic whose
+   repairs are not guaranteed optimal. The candidate sets it produced
+   are still VALID code members (always built as Skeep | BnB-mask with
+   explicit conflict checks, and the 482 witness itself is verified
+   independently of any MIS bound), but no exactness claim stands.
+2. This is the same F7b failure mode (coloring used in the wrong
+   direction) reappearing in new code. Lesson recorded: any BnB upper
+   bound for MIS must be a clique cover (or equivalent), never a
+   coloring; a regression test (empty graph on 5 nodes must give
+   MIS = 5) now guards this in grind/lab/tests.
+
+Fixes applied everywhere the bug lived:
+- grind/lab/mis_exact.py: exact_mis now prunes with clique_cover_ub;
+  greedy_coloring_ub kept but documented as deprecated for MIS.
+- grind/lab/engines.py (engine_lns): corrected bound.
+- /tmp/grind/lens.py and lens_long.py: patched to clique-cover UB and
+  restarted (seeds 41, 51).
+
+The grind.lab package (27 tests, all passing):
+- graph.py: LCS-based conflict-graph builder + independent
+  deletion-ball builder, cross-validated (found and fixed a
+  ball-symmetry bug); A3 constant-weight builder (found and fixed a
+  weight-construction bug); validate_graph() pair sampling.
+- verify.py: two-method witness verification (LCS DP + independent
+  meet-in-the-middle recursion with agreement assertion); reproduces
+  the 482 record as VALID, min distance 3.
+- mis_exact.py: exact MIS BnB with clique-cover bound, proven flag.
+- bounds.py: packing identity (sum(len+1) <= 2^(n+1)-1 = 8191),
+  exact VT class sizes (VT(12) max class = 316, computed and
+  partition-checked), 500-alive gap analysis.
+- engines.py: unified ILS / SA (msfq-eng-25112010 lineage) / LNS / GA
+  engines over any conflict graph.
+
+Packing headroom note (bounds.packing_report on the 482 witness):
+mass 6218 of 8191, headroom 1973 words — the packing identity does
+not forbid 500; the conflict structure is the binding constraint.

@@ -33,16 +33,22 @@ def forbidden_of(S):
     return f
 
 def greedy_color_ub(avail):
-    remaining = avail; colors = 0
+    remaining = avail; cliques = 0
     while remaining:
-        colors += 1
-        cand = remaining
+        cliques += 1
+        bv = -1; bd = -1
+        for v in bits(remaining):
+            dd = bin(adj[v] & remaining).count("1")
+            if dd > bd: bd = dd; bv = v
+        clique = 1 << bv
+        cand = remaining & adj[bv]
         while cand:
             b = cand & -cand
             v = b.bit_length()-1
-            cand &= ~(b | adj[v])
-            remaining &= ~b
-    return colors
+            clique |= b
+            cand &= adj[v] & remaining
+        remaining &= ~clique
+    return cliques
 
 class BnBTimeout(Exception):
     pass
