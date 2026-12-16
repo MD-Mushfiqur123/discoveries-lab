@@ -55,6 +55,32 @@ Interpretation: every one of the 56 results is locally tight against
 first-order local search. The published set is not merely valid — it resists
 attack. The witness list used is in `witness-list.md`.
 
+## Part 2b — Deep attack round (same day, updated)
+
+New engines and attacks:
+
+- **Simulated annealing** (`sa_cover2.py`): drop-one-block starts with
+  best-block selection, cooled swap moves, best-state snapshots. Best near-miss:
+  **C(71,8,2): 92 blocks with only 6 uncovered pairs** after ~30M moves
+  (30M moves in ~80 s). A beam-search repair (`beam_repair.py`) over
+  coordinated swap chains could not close the last 6 pairs.
+- **Unlocked-pair attack** (`unlocked.py`): for every codeword removal, collect
+  the *full* set of newly-addable words, then test all pairs of them for mutual
+  compatibility (a +1 construction). Every small D code (16-60 words) was
+  scanned over *all* its removals; several A3 files likewise. No valid +1 found.
+
+Process note: the first unlocked-pair run produced 11 apparent beats which
+were all **rejected by the independent verifier** — the attack engine had a
+distance-formula bug (hard-coded the d=3 threshold for all d). All apparent
+beats were discarded, the formula was fixed against the verifier, and every
+scan was re-run from scratch. Zero beats survived. The independent
+verify-before-claim pipeline is exactly what caught this.
+
+Current total: **0/56 beaten** after: full phase-0 scans everywhere,
+remove-1/remove-2 covering repair with ~10-27k restarts per file,
+SA with tens of millions of moves, beam repair, and exhaustive
+removal-by-removal unlocked scans of the small code files.
+
 ## Part 3 — Our counter-result
 
 Craftly's table does not include C(16,9,7). Our result
