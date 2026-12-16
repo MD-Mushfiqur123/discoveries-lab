@@ -64,6 +64,40 @@ Our record witness `covering-search/results/C_16_9_7__516.txt`, independently
 verified (full 7-subset census). Third-party cross-check pending La Jolla
 returning to service (site was down 502 throughout 1-2 Feb 2026).
 
+## F4. D2(12,3) = 480 is maximal to depth remove-4/add-5 (2 Feb 2026)
+
+Full algebraic attack on Craftly's flagship witness (480 binary words, length
+<= 12, pairwise ID-distance >= 3; space = 8,190 candidate words).
+
+Method (d_engine3/d_engine4/d_scratch): precompute, for every outside
+candidate, its exact conflict bitmask against the 480 words (multiprocessing,
+6s). Then exact set-algebra search over removal/addition exchanges, plus
+randomized sampling and 122 independent greedy constructions from scratch.
+
+Results, all exhaustive unless noted:
+
+| Exchange | Result |
+|---|---|
+| direct addition (any of 8,190 words) | **impossible** — set is maximal |
+| remove-1, add-2 | **impossible** — only 8 candidates are single-blocked; no compatible pair |
+| remove-2, add-3 | **impossible** — only 3 word-pairs had >= 3 unlockable candidates; none compatible |
+| remove-3, add-4 / remove-4, add-5 | **impossible** — exact search over all groups with <= 4 blockers |
+| randomized remove-r (r = 3..6), add-r+1 | 672,211 removal sets sampled — **zero** candidates unlocked |
+| greedy from scratch (122 seeds) | best = 296 words, far below 480 |
+
+Blocker structure: of 7,711 outside candidates, 1,859 are blocked by <= 4
+words (min = 1 blocker, max group size 3); the rest are blocked by dozens to
+hundreds of words. Removing a handful of words therefore frees nothing.
+
+Interpretation: the 480-word witness is not merely valid, it is *deeply
+maximal* — no local improvement up to exchanging 4 words for 5 exists. Beating
+480 requires a structurally different construction, and our 122 from-scratch
+greedy runs (best 296) show that construction is far from trivial. This is,
+to our knowledge, the first documented maximality analysis of this witness.
+
+Honest bottom line: **0/56 Craftly claims beaten; D2(12,3) = 480 survived
+every attack we could build.**
+
 ## Attack ledger (honest score)
 
 | Target | Witness | Our best | Status |
