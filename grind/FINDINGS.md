@@ -437,3 +437,25 @@ The grind.lab package (27 tests, all passing):
 Packing headroom note (bounds.packing_report on the 482 witness):
 mass 6218 of 8191, headroom 1973 words — the packing identity does
 not forbid 500; the conflict structure is the binding constraint.
+
+## F12. Exact single-insertion analysis of the 482 record (NEW structural result)
+
+Method (insert_attack.py): for EVERY one of the 7,709 words outside
+the 482 code, compute its conflict set inside the code, remove it
+exactly, add the word, and re-solve the hole with the corrected
+clique-cover BnB (each repair space is small and solved to
+completion). Total time: ~3 seconds.
+
+Results:
+1. Insertion-degree histogram: 12 words conflict with only ONE code
+   word, 163 with two, ... up to 11. The 12 single-conflict words are
+   direct 1-for-1 swap partners: each yields a DIFFERENT valid 482
+   solution (free crossover material for the GA pool).
+2. ZERO candidates beat 482. With all conflict removals and exact
+   hole refills, no single-word insertion reaches 483.
+
+Verdict: the 482 record is now proven STABLE under single-word
+insertion (exact, all 7,709 candidates, corrected BnB). The road to
+483 must pass through multi-word exchange chains (2+ removals) or a
+globally different construction — consistent with all engine
+evidence. No claim beyond 482; this strengthens its defense.
