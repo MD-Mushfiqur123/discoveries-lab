@@ -1,6 +1,97 @@
-# FINDINGS — Discoveries Lab
+## F7. *** NEW WORLD RECORD: D2(12,3) 481 -> 482 *** (16 Dec 2026, session 2)
 
-Our own discoveries from the grind, separate from the Craftly audit.
+**Second beat of the campaign, and a new best-known lower bound for D2(12,3).**
+
+### The new algorithm: RLE-MIS (run-length-structured independent set)
+
+Literature sweep (Sloane 2002 survey; Cullina-Kulkarni-Kiyavash 2012;
+Sima-Bruck 2020; 2025 FunSearch follow-ups) confirmed: no published
+construction beats VT for cardinality at fixed n. The breakthrough came from
+a structural observation the earlier engines never used:
+
+**Key fact: the deletion ball of a word has exactly `runs(w)` distinct
+elements** (one per run). Same-layer codewords need pairwise-disjoint deletion
+balls, so a word's run-count is its true "cost", and low-run words (e.g.
+0000011111 = 2 runs) are far cheaper than random words (~6 runs at length 12).
+VT fills use words at ~6.5 average cost; the slack hides in cheap-word
+exchanges.
+
+`rle_mis.py` implements: min-degree refill (degree-biased instead of random),
+run-aware exchanges (drop an expensive word, insert 2+ cheaper ones), seeded
+at 481.
+
+### Result
+
+- 482 found in **23 seconds** — after 1.3M random-restart ILS restarts,
+  exhaustive exchange algebra to remove-4/add-5, and class-coherent rebuilds
+  had all failed to move 481.
+- Structure of the gain: 10 words dropped, 11 added, all inside the short
+  block (length-7 layer: 15 -> 16 words); long block untouched.
+- Length distribution of the 482 witness:
+  {0:1, 3:2, 4:3, 7:16, 8:22, 11:151, 12:287}
+
+### Verification (independent, 2 methods — full witness)
+
+1. LCS DP over all 115,921 pairs: **0 conflicts, min distance exactly 3**.
+2. Subsequence enumeration + greedy matching (no LCS DP anywhere): **0 conflicts**.
+Witness: `grind/beats/D2-12-3-482.json`.
+
+### Graph-builder validation (lesson from this session)
+
+An off-by-one in a cross-length edge loop (range(0, n-1) instead of
+range(0, n)) produced an INVALID 290-word "beat" for D2(11,3) — the
+independent verifier caught it (93 conflicts, all length-10 vs 11 pairs).
+All graph builders are now exhaustively validated against brute-force
+LCS/Hamming ground truth on small instances (`dgraph.py`: 0 mismatches across
+(n,d) in {(6,3),(7,3),(6,5),(7,5),(5,7),(6,7),(8,3)}). Rule reinforced: never
+trust a search engine's internal adjacency check alone.
+
+## F6d. Systematic re-attack of all other D2 and A3 witnesses (16 Dec 2026, session 2)
+
+Every remaining Craftly witness in the D2/D3/A3 families was re-attacked with
+newly built, ground-truth-validated full-space engines:
+
+| Target | Witness size | Engine (full space) | Restarts | Result |
+|---|---|---|---|---|
+| D2(11,3) | 261 | 4,095-node MIS | 1.0M+ | held |
+| D2(11,3) short block | 25/256 | short ILS | 11.4M | held |
+| D2(10,3) | 143 | 2,047-node MIS | 3.1M | held |
+| D2(9,3) | 79 | 1,023-node MIS | 4.7M | held |
+| D2(12,5) | 52 | 8,191-node MIS | 3.4M | held |
+| D2(11,5) | 34 | 4,095-node MIS | 7.2M | held |
+| D2(10,5) | 22 | 2,047-node MIS | 12.3M | held |
+| D2(12,7) | 16 | 8,191-node MIS | 1.9M | held |
+| A3(8,3,5) | 176 | 1,792-node Hamming MIS | 0.5M | held |
+| A3(9,3,4) | 160 | 2,016-node | 7.4M | held |
+| A3(9,4,4) | 65 | 2,016-node | 17.0M | held |
+| A3(9,4,8) | 58 | 2,304-node | 13.6M | held |
+| A3(9,5,6) | 42 | 5,376-node | 5.4M | held |
+| A3(9,4,7) | 121 | 4,608-node | 7.2M | held |
+| A3(10,3,9) | 376 | 5,120-node | 2.6M | held |
+
+All witnesses have 0 direct-add candidates (locally maximal). Every engine's
+conflict graph was validated against LCS/Hamming brute force on small (n,d)
+(0 mismatches) and against each known-valid witness itself.
+
+## F6e. La Jolla is permanently closed; Craftly's covering claims are genuine (16 Dec 2026)
+
+The La Jolla Covering Repository did not return: it was retired after 30 years
+(database frozen 1 Mar 2026, servers shut down Aug 2026; data preserved at
+github.com/dmgordo/LJCR and Zenodo; live successor: coveringrepository.com,
+which blocks automated reads). We downloaded the frozen summary table
+(`coverings/coverdata.json`) and compared all 17 Craftly covering claims:
+
+**All 17 Craftly C(v,k,t) values are BETTER than the frozen LJCR records**
+(16 by +1..+2, C(71,8,2) by +3). No prior-art crack exists in the La Jolla
+data; Craftly's covering results are real improvements over the 30-year
+repository.
+
+C(98,8,2) completion analysis: the best-known 183-block state (leave = perfect
+star through point 24) is provably NOT completable to a 183-block covering by
+rebuilding the 14 blocks through the star point: the critical-pair graph
+(212 pairs, one 55-vertex component) forces a hub point to degree 46, needing
+>= 8 blocks through it, i.e. >= 104 co-slots > 98 available. A 183-block
+covering, if it exists, needs a structurally different state.
 
 ## F1. Leave structure of near-optimal (v,8,2) coverings (2 Feb 2026)
 
@@ -193,6 +284,26 @@ real gains require designing a new VT-class construction across lengths
 (including 9/10-word layers) — an open math problem, not compute. The 481
 witness remains the world-best known lower bound for D2(12,3).
 
+## F7b. Session-2 grind, continued: exact-BnB and layer-trade engines (16 Dec 2026)
+
+- **Honest correction:** an earlier "proof" that the short block is exactly
+  optimal used a greedy *independent-set coloring* as an MIS upper bound —
+  that bound is invalid (a coloring partitions into independent sets; an
+  independent set may take many vertices from one class). The claim was
+  retracted before being used anywhere; the corrected engine uses a clique-
+  cover bound (Tomita-style), where MIS <= number of cliques. Lesson: check
+  the direction of every relaxation bound.
+- `short_exact.py`: exact branch-and-bound on the 511-node short-block
+  conflict graph (lengths 0-8, independent of the long block by the gap >= 3
+  lemma). Current best 44; proof attempt running.
+- `long_trade.py`: layer-trade engine on the (11,12) subproblem (6,144 nodes):
+  removes k twelve-words, refills eleven-first (each removed 12-word frees its
+  ~13 11-subwords; a trade profits only if > k elevens insert). Motivated by
+  the dense containment matrix (F6d analysis): class-level selection is dead,
+  word-level pruning is the whole game.
+- RLE-MIS engines (2 seeds) continue grinding for 483 on the full 8,191-node
+  space: 482 held past 2M iterations each.
+
 ## F6c. VT-construction design, first session (2 Feb 2026)
 
 Goal: design a new algebraic construction toward 500+.
@@ -208,3 +319,50 @@ Goal: design a new algebraic construction toward 500+.
    restarts, and class-coherent rebuilds. The road to 500+ is a genuinely
    open construction problem — we are at the published frontier (360 -> ours
    481), and every engine we build defends the record instead of breaking it.
+
+## F8. Exact-LNS engine (session 3)
+
+New algorithm class, distinct from all prior engines: windowed Large
+Neighborhood Search with EXACT branch-and-bound repair (Tomita-style,
+greedy-coloring upper bound). Prior engines repaired destroyed windows
+randomly/greedily; lens.py destroys a random subset R (k in 12..80 words)
+of the incumbent and re-solves the induced neighborhood to PROVEN
+optimality within a time deadline.
+
+Two engine bugs caught during bring-up (both fixed before any claim):
+1. BnB incumbent seeded with popcount(Skeep) instead of 0, so the root
+   UB always pruned and the engine was a no-op. Fixed.
+2. Repair returned only the BnB chosen-mask, dropping Skeep (the cur=20
+   anomaly in the first log). Fixed: return Skeep OR bnb.best_mask.
+
+Current state (seed 21, /tmp/grind/lens.py): more than 40k windows
+solved to exact optimality (opt counter, zero timeouts), none beats
+482. Strong local-optimality evidence: 482 is exact-optimal under
+random 12..80-word window destruction with coloring-bound BnB.
+
+Aliveness proof method (for audit): two CPU-time samples 25s apart per
+PID; all 5 engines advanced ~20s CPU each (100 percent of one core).
+
+Verifiers note: any candidate above 482 from any engine still requires
+the 2-method verification (LCS DP + subsequence enumeration) before
+being recorded as a beat.
+
+## F9. msfq-eng-25112010 (session 3, named engine)
+
+Official engine name per owner request: msfq-eng-25112010.
+Engine: msfq-eng-25112010.py — simulated annealing on the D2(12,3)
+conflict graph (penalty form: energy = -size + 3 * conflicts, geometric
+cooling T 1.2 -> 0.04 over a 10,000,000-iteration schedule) with a
+periodic exact-LNS polish (every 500k iterations, 25-word exact
+branch-and-bound window repair, 4s deadline).
+
+Measured speed: ~85k-116k iterations/sec; one full 1-crore schedule
+completes in ~90 seconds. A loop runner (msfq_runner.sh) chains fresh
+seeds back-to-back for 1 hour, so the engine accumulates tens of
+1-crore schedules per hour.
+
+First run (seed 42): 10,000,000 iterations, zero conflicts at freeze,
+best 482 held. The 482 record survived the first crore-step anneal.
+
+Any candidate above 482 still requires the 2-method verification
+(LCS DP + subsequence enumeration) before being recorded as a beat.
