@@ -569,3 +569,19 @@ Conclusion: 482 is a tight local optimum against all small-depth
 repairs tried so far. chain4 (tier1 m=4 deg<=1, tier2 m=5 deg<=1,
 tier3 m=4 deg<=2 chunked) auto-started via watcher. No claim beyond
 482.
+
+## F19. chain4: 3.34M four-word repairs exact-solved, zero beats (time-limited)
+
+chain4 ran all three tiers. tier1 (m=4, deg<=1 pool, 495 combos) and
+tier2 (m=5, deg<=1 pool, 792 combos) exhausted fully, zero beats.
+tier3 (m=4, deg<=2 pool, 34,389,810 combos) hit its 2400 s budget after
+exactly solving 3,344,904 quads (~9.7% of the space), 0 timeouts,
+0 beats (chain4_beats.json = []). Note: tier3 is time-limited
+coverage, not full exhaustion.
+
+Standing picture after F12-F19: no repair of depth up to 4 (on the
+sampled tier3 region) or any small-pool m-word chain reaches 483.
+Published academic lower bound for D2(12,3) is 360
+(Baker-Flack-Houghten 2008, Congressus Numerantium 186, bounds table
+360-1023); our 482 witness improves the lower bound by +122. No claim
+beyond 482.
