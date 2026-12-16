@@ -284,6 +284,26 @@ real gains require designing a new VT-class construction across lengths
 (including 9/10-word layers) — an open math problem, not compute. The 481
 witness remains the world-best known lower bound for D2(12,3).
 
+## F7b. Session-2 grind, continued: exact-BnB and layer-trade engines (16 Dec 2026)
+
+- **Honest correction:** an earlier "proof" that the short block is exactly
+  optimal used a greedy *independent-set coloring* as an MIS upper bound —
+  that bound is invalid (a coloring partitions into independent sets; an
+  independent set may take many vertices from one class). The claim was
+  retracted before being used anywhere; the corrected engine uses a clique-
+  cover bound (Tomita-style), where MIS <= number of cliques. Lesson: check
+  the direction of every relaxation bound.
+- `short_exact.py`: exact branch-and-bound on the 511-node short-block
+  conflict graph (lengths 0-8, independent of the long block by the gap >= 3
+  lemma). Current best 44; proof attempt running.
+- `long_trade.py`: layer-trade engine on the (11,12) subproblem (6,144 nodes):
+  removes k twelve-words, refills eleven-first (each removed 12-word frees its
+  ~13 11-subwords; a trade profits only if > k elevens insert). Motivated by
+  the dense containment matrix (F6d analysis): class-level selection is dead,
+  word-level pruning is the whole game.
+- RLE-MIS engines (2 seeds) continue grinding for 483 on the full 8,191-node
+  space: 482 held past 2M iterations each.
+
 ## F6c. VT-construction design, first session (2 Feb 2026)
 
 Goal: design a new algebraic construction toward 500+.
