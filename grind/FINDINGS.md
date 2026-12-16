@@ -366,3 +366,286 @@ best 482 held. The 482 record survived the first crore-step anneal.
 
 Any candidate above 482 still requires the 2-method verification
 (LCS DP + subsequence enumeration) before being recorded as a beat.
+
+## F10. Session 3 progress + restarts
+
+Short-block exact BnB run 1 finished at the time limit: 35,300,000
+nodes explored, best short-block = 44, **NOT proven optimal** (honest
+log; clique-cover bound never closed the gap). So 482 = 438 + 44
+remains the structure, with short-block optimality still open.
+
+long_trade run 1: 5,640,000 iterations, best long-block = 438 held.
+
+Restarts launched (1h budgets): short_exact (run 2), long_trade
+(seed 2), xover GA (seed 12), and a NEW targeted engine lens_long:
+Exact-LNS whose destroyed windows are drawn ONLY from long words
+(length >= 11), concentrating exact BnB repair on the layer where
+482 -> 483 slack must live (short-block is stuck at 44 under all
+attacks so far).
+
+msfq-eng-25112010 loop continues chaining 1-crore schedules.
+
+Status: best remains 482, verified. No claim beyond it.
+
+## F11. CORRECTION: lens-family "exact optimality" claims RETRACTED;
+## lab package (grind/lab) built with validated components
+
+During the build-out of the grind.lab package, its own test suite
+caught that the greedy COLORING bound used as the branch-and-bound
+upper bound in lens.py (F8, F10) and mis_exact.py is INVALID for MIS:
+a coloring partitions the graph into independent sets, and an
+independent set may take MANY vertices from a single color class, so
+the color count is not an upper bound on the independent-set size.
+The valid Tomita-style bound is a CLIQUE COVER: partition the window
+into cliques; any independent set takes at most one vertex per clique.
+
+Consequences, stated honestly:
+1. The F8/F10 statements "N windows solved to exact optimality" are
+   RETRACTED. lens.py was over-pruning; it is a heuristic whose
+   repairs are not guaranteed optimal. The candidate sets it produced
+   are still VALID code members (always built as Skeep | BnB-mask with
+   explicit conflict checks, and the 482 witness itself is verified
+   independently of any MIS bound), but no exactness claim stands.
+2. This is the same F7b failure mode (coloring used in the wrong
+   direction) reappearing in new code. Lesson recorded: any BnB upper
+   bound for MIS must be a clique cover (or equivalent), never a
+   coloring; a regression test (empty graph on 5 nodes must give
+   MIS = 5) now guards this in grind/lab/tests.
+
+Fixes applied everywhere the bug lived:
+- grind/lab/mis_exact.py: exact_mis now prunes with clique_cover_ub;
+  greedy_coloring_ub kept but documented as deprecated for MIS.
+- grind/lab/engines.py (engine_lns): corrected bound.
+- /tmp/grind/lens.py and lens_long.py: patched to clique-cover UB and
+  restarted (seeds 41, 51).
+
+The grind.lab package (27 tests, all passing):
+- graph.py: LCS-based conflict-graph builder + independent
+  deletion-ball builder, cross-validated (found and fixed a
+  ball-symmetry bug); A3 constant-weight builder (found and fixed a
+  weight-construction bug); validate_graph() pair sampling.
+- verify.py: two-method witness verification (LCS DP + independent
+  meet-in-the-middle recursion with agreement assertion); reproduces
+  the 482 record as VALID, min distance 3.
+- mis_exact.py: exact MIS BnB with clique-cover bound, proven flag.
+- bounds.py: packing identity (sum(len+1) <= 2^(n+1)-1 = 8191),
+  exact VT class sizes (VT(12) max class = 316, computed and
+  partition-checked), 500-alive gap analysis.
+- engines.py: unified ILS / SA (msfq-eng-25112010 lineage) / LNS / GA
+  engines over any conflict graph.
+
+Packing headroom note (bounds.packing_report on the 482 witness):
+mass 6218 of 8191, headroom 1973 words — the packing identity does
+not forbid 500; the conflict structure is the binding constraint.
+
+## F12. Exact single-insertion analysis of the 482 record (NEW structural result)
+
+Method (insert_attack.py): for EVERY one of the 7,709 words outside
+the 482 code, compute its conflict set inside the code, remove it
+exactly, add the word, and re-solve the hole with the corrected
+clique-cover BnB (each repair space is small and solved to
+completion). Total time: ~3 seconds.
+
+Results:
+1. Insertion-degree histogram: 12 words conflict with only ONE code
+   word, 163 with two, ... up to 11. The 12 single-conflict words are
+   direct 1-for-1 swap partners: each yields a DIFFERENT valid 482
+   solution (free crossover material for the GA pool).
+2. ZERO candidates beat 482. With all conflict removals and exact
+   hole refills, no single-word insertion reaches 483.
+
+Verdict: the 482 record is now proven STABLE under single-word
+insertion (exact, all 7,709 candidates, corrected BnB). The road to
+483 must pass through multi-word exchange chains (2+ removals) or a
+globally different construction — consistent with all engine
+evidence. No claim beyond 482; this strengthens its defense.
+
+## F13. Double-insertion attack (in progress)
+
+pair_attack.py: for pairs of outside words (both with code-conflict
+degree <= 5, pair not mutually conflicting, combined conflict size
+<= 12), remove the combined conflict set exactly, insert both words,
+and re-solve the hole with the corrected clique-cover BnB.
+
+First 482s of runtime: 724,518 pairs solved to exact completion,
+ZERO timeouts, ZERO beats. Full pool is 5,176,153 pairs; the full
+run continues in the background. If it exhausts with no beat, the
+record is proven stable under 2-word insertion as well, and the
+road to 483 narrows to 3+ word chains or a globally different
+construction. No claim beyond 482.
+
+## F14. EXHAUSTIVE 2-removal proof: the 482 record survives ALL of them
+
+two_removal.py: for EVERY one of the 115,921 unordered pairs of code
+words, remove the pair and re-solve the hole with the corrected
+clique-cover BnB to exact completion.
+
+Result: 115,921 / 115,921 solved exactly, ZERO timeouts, ZERO beats,
+61 seconds total.
+
+Combined stability proofs for the 482 record so far:
+1. F12: all 7,709 single insertions (exact) — no 483.
+2. F14: all 115,921 two-removals with exact refill — no 483.
+3. F13 (running): 5.1M double-insertion pairs.
+
+Consequence: any 483 must differ from the record by removing 3+ words
+(family of attacks now running in the background) or be a globally
+different construction. This is strong, checkable evidence that 482
+is the exact optimum of its basin; the record's defense is now
+mathematically documented, not just empirically observed.
+
+## F15. msfq2-eng-25112010: parallel-tempering redesign from a 10-paper library
+
+10 papers downloaded and indexed (grind/PAPERS.md; PDFs in
+/tmp/grind/papers). Diagnosis of msfq1's weakness: single geometric
+cooling froze replicas mid-run (cur collapsed to ~347 while best
+stayed 482; the annealer kept re-melting from the seed).
+
+msfq2 architecture (paper-engineered):
+- 5 replicas at fixed temperatures [1.5, 0.8, 0.4, 0.15, 0.05]
+  (parallel tempering, physics/0508111)
+- pairwise Metropolis replica swaps every 20k iterations
+- reactive heat kick after 400k stalled iterations (Battiti 0712.0451)
+- run-count move bias retained (VT structure, math/0207197)
+- ~13k it/s x 5 moves = ~65k moves/s; chain loop over fresh seeds
+
+Hot replica now stays hot (no freezing), cold replica polishes; the
+old cold-collapse failure mode is structurally eliminated. Best
+remains 482; no claim beyond it. Meanwhile the exhaustion ladder
+grew: all 91,390 four-removal quads (lowest-degree 40) exact-solved,
+zero beats.
+
+## F16. 100-paper library + msfq3 deep redesign
+
+99 arXiv PDFs downloaded via the arXiv API across 15 topic queries
+(deletion codes, MIS heuristics, SA, parallel tempering, tabu, memetic
+algorithms, LNS, BnB/clique, graph coloring, covering designs, IP
+bounds), full title index in grind/PAPERS_100_INDEX.md, PDFs in
+/tmp/grind/papers100 (68MB).
+
+msfq3-eng-25112010 (memetic parallel tempering), components by paper
+family:
+- 6-replica uneven temperature ladder + Metropolis swaps (parallel
+  tempering / replica exchange literature)
+- adaptive Lagrangian penalty per replica (penalty local search)
+- tabu memory with tenure 40 (reactive tabu search)
+- memetic crossover of the two best replicas injected hot (memetic GA)
+- exact-LNS polish with corrected clique-cover BnB (hybrid exact-
+  heuristic literature)
+- VT run-count construction bias (deletion-codes literature)
+- reactive kick on stagnation
+
+Bring-up bug fixed before any run claim: Replica.__init__ read lam
+before assignment (AttributeError); also removed a shadowed duplicate
+energy method. Engine now runs: cold replicas reach 0 conflicts,
+best=482 defended, runner chains 240s cycles for 1h. No claim beyond
+482; any beat requires external 2-method verification.
+
+## F17. Generalized chain-insertion module + live chain3 exhaustion
+
+New lab module grind/lab/chain_attacks.py: unified m-word insertion
+attack (build_pool degree filter + internally-independent subsets +
+combined conflict removal + exact clique-cover BnB refill). Tested on
+small spaces (3 tests, all beats re-verified by direct LCS distances).
+
+Live run: chain3 over the 173-word deg<=2 pool = 848,046 triples,
+~1,200 repairs/s, zero timeouts so far. On completion this exhausts
+all 3-word insertions built from the cheapest outside words. No claim
+beyond 482.
+
+## F18. chain3 complete: 848,046 triples exhausted, zero beats; deg-0 pool = 0
+
+chain3 finished: 768,593 of 848,046 triples internally-independent-solved
+exactly, 0 timeouts, 0 beats (chain3_beats.json = []). Combined with
+F12-F17 this closes every local-repair front up to depth 3 on the
+deg<=2 pool.
+
+Pool-degree census on the 482 code: deg-0 words = 0 (no word can be
+added conflict-free, re-proving single-insertion exhaustion), deg<=1 =
+13 words (C(13,4)=715, C(13,5)=1,287), deg<=2 = 173 words
+(C(173,4)=36,041,955).
+
+Conclusion: 482 is a tight local optimum against all small-depth
+repairs tried so far. chain4 (tier1 m=4 deg<=1, tier2 m=5 deg<=1,
+tier3 m=4 deg<=2 chunked) auto-started via watcher. No claim beyond
+482.
+
+## F19. chain4: 3.34M four-word repairs exact-solved, zero beats (time-limited)
+
+chain4 ran all three tiers. tier1 (m=4, deg<=1 pool, 495 combos) and
+tier2 (m=5, deg<=1 pool, 792 combos) exhausted fully, zero beats.
+tier3 (m=4, deg<=2 pool, 34,389,810 combos) hit its 2400 s budget after
+exactly solving 3,344,904 quads (~9.7% of the space), 0 timeouts,
+0 beats (chain4_beats.json = []). Note: tier3 is time-limited
+coverage, not full exhaustion.
+
+Standing picture after F12-F19: no repair of depth up to 4 (on the
+sampled tier3 region) or any small-pool m-word chain reaches 483.
+Published academic lower bound for D2(12,3) is 360
+(Baker-Flack-Houghten 2008, Congressus Numerantium 186, bounds table
+360-1023); our 482 witness improves the lower bound by +122. No claim
+beyond 482.
+
+## F20. Rust kernel (d2kernel): 4-word front fully exhausted, zero beats
+
+New Rust kernel grind/rustkernel (std-only, no dependencies): rebuilds
+the full 8191-word conflict graph via LCS, ports chain_attack exactly
+(degree-filtered pool, internally-independent combos, exact BnB refill
+with clique-cover pruning), now multithreaded (atomic combo
+distribution).
+
+Differential gate vs Python on the 482 witness (m=2, deg<=1 pool):
+pool 11=11, solved 52=52, beats 0=0. Both implementations agree.
+
+Full tier3 run (m=4, deg<=2 pool, 171 words): 35,208,615 combos,
+28,942,543 exactly solved, 0 timeouts, 0 beats, 402 s wall time at
+~93k combos/s with 4 threads (~55x the Python rate). The 4-word
+insertion front on the deg<=2 pool is now 100% exhausted. No claim
+beyond 482.
+
+## F21. Frontier engines (d2f, d2g): GPU-shaped refills, triple differential
+
+d2f: iterative refill (explicit state stack, no recursion). d2g:
+level-synchronous frontier refill (bounds for all frontier states
+computed in parallel threads; exact DFS-drain fallback if frontier
+exceeds 120k states). Both are GPU-migration stepping stones: no
+recursion, batched level operations, fixed-size bitmask states.
+
+Differential gates on a frozen witness snapshot (needed because
+stochastic engines rewrite cand_rle_482.json when they find alternate
+482 arrangements):
+- d2kernel vs d2f: pool 12=12, solved 62=62 (m=2, deg<=1)
+- d2kernel vs d2g: solved 967,932 = 967,932 (m=3, deg<=2, 810k
+  combos, every refill compared)
+Three independent implementations (Python, Rust-recursive,
+Rust-frontier) now agree.
+
+Performance (CPU): frontier refill is ~2.8x slower than recursive BnB
+(316 s vs 114 s on the m=3 workload) - expected; its payoff is
+GPU-parallel level processing, not CPU speed. Production exhaustion
+stays on the recursive kernel. No claim beyond 482.
+
+F22. Yasunaga (arXiv:2107.01785v3) Theorems 1+2 implemented EXACTLY from
+the paper text (grind/lab/yasunaga.py) and applied to our setting. The
+paper's Theorem 2 (Elias-type): |C| <= floor(((n+t)d/((n+t)d-2nt)) *
+q^(n+t)/I_q(n,t)) for t < nd/(2n-d), d = min Levenshtein distance. Our
+2-deletion-correcting code has disjoint radius-2 deletion balls, which
+forces Levenshtein distance >= 5 per fixed-length slice (proof in the
+module docstring), so d=5, q=2 per slice L=2..12. I_q(n,t) computed by
+exact enumeration with an assertion that insertion-ball size is constant
+across sampled words (paper's lemma, verified computationally for all
+used (n,t)).
+
+Per-length caps (Thm1 / Thm2 / best):
+  L=2: -/-/1   L=3: 3/3/3     L=4: 5/6/5    L=5: 9/10/9
+  L=6: 16/17/16  L=7: 28/29/28  L=8: 51/50/50
+  L=9: 93/88/88  L=10: 170/155/155  L=11: 315/275/275
+  L=12: 585/491/491
+SUM Theorem1 = 1275, SUM Theorem2 = 1124. Both LOOSER than the published
+Baker-Flack-Houghten 1023 ceiling. Conclusion (supersedes the rough 1773
+estimate from the earlier survey pass): Yasunaga's bounds do not improve
+the ceiling at our small n; ceiling stays 1023 and 500+ remains open.
+
+Bonus: per-length caps are concrete pruning targets for the engines.
+Witness slice sizes: L=12 has 288 words (cap 491), L=11 has 150 (cap
+275) - caps not binding, real headroom. No claim beyond 482.
