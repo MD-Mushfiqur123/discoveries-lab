@@ -98,6 +98,36 @@ to our knowledge, the first documented maximality analysis of this witness.
 Honest bottom line: **0/56 Craftly claims beaten; D2(12,3) = 480 survived
 every attack we could build.**
 
+## F6. *** BEAT: D2(12,3) 480 -> 481 *** (2 Feb 2026)
+
+**First Craftly claim beaten, and a new best-known lower bound for D2(12,3).**
+
+Route: reverse-engineered Craftly's witness instead of brute-forcing it.
+Structure found: the 480 words split into a short block (42 words, lengths
+0-8) and a long block (438 words, lengths 11-12) with ZERO possible conflicts
+between blocks (length gap >= 3). The long block is a near-complete fill of
+chosen VT syndrome classes (12-words concentrated in classes 0,1,2,3,11,12;
+11-words = every free word of classes 7,8,10,11). Both blocks verified locally
+optimal (761k seeded ILS restarts on the long block; exhaustive algebra on the
+whole set) — but the SHORT block had slack.
+
+Attack (shortblock_attack.py): MIS on the 511-word subgraph of lengths 0-8,
+seeded with their 42 words, ruin & recreate ILS. After 872,558 restarts
+(18 seconds): short block 42 -> 43 (traded one length-8 word for two
+length-7 words). Kept their long block untouched.
+
+Result: 481 words, length <= 12, pairwise ID-distance >= 3. Verified
+independently twice: adjacency-graph check + raw full LCS over all 96,379
+relevant pairs, zero conflicts, minimum distance exactly 3.
+
+Witness: `grind/beats/D2-12-3-481.json`
+- length distribution: {0:1, 3:2, 4:3, 7:15, 8:22, 11:151, 12:287}
+- vs published (Baker-Flack-Houghten 2008): LB 360 -> ours 481 (+33.6%)
+- vs Craftly: 480 -> 481
+
+Lesson recorded: after algebraic attacks fail, reverse-engineer the rival's
+construction and attack its weakest block, not the whole set.
+
 ## F5. World-knowledge attack on D2(12,3) = 480 (2 Feb 2026, same day as F4)
 
 Literature sweep: this problem is exactly single-deletion-correcting coding —
