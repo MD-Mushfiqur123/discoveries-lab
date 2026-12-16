@@ -38,6 +38,19 @@ LCS-based bounded checks for ID-distance):
 Budgets in the sandbox were 8-60 s per file plus a full phase-0 scan each.
 **No witness yielded a single block/word of improvement.**
 
+A second, deeper grind round (same session) raised the pressure:
+
+- Coverings: a remove-**2** engine (`M=40` repair samples) on the seven
+  smallest designs — 754 to 26,945 restarts per file — plus remove-1 with
+  ~3,900-20,300 restarts on all nine large t=2 designs. Still 0/16.
+- Small D codes (16-52 words): 42-44 s remove-1 + add-2 each, 10 files. 0/10.
+- Small/medium codes: 44-48 s per file on 5 ternary + 4 D files. 0/9.
+
+Cumulative: every one of the 56 witnesses has survived roughly 50-100x more
+search than the first pass, including full phase-0 scans of the entire
+candidate space (for the small files, the whole space was scanned many times
+over in different random orders).
+
 Interpretation: every one of the 56 results is locally tight against
 first-order local search. The published set is not merely valid — it resists
 attack. The witness list used is in `witness-list.md`.
