@@ -346,3 +346,23 @@ PID; all 5 engines advanced ~20s CPU each (100 percent of one core).
 Verifiers note: any candidate above 482 from any engine still requires
 the 2-method verification (LCS DP + subsequence enumeration) before
 being recorded as a beat.
+
+## F9. msfq-eng-25112010 (session 3, named engine)
+
+Official engine name per owner request: msfq-eng-25112010.
+Engine: msfq-eng-25112010.py — simulated annealing on the D2(12,3)
+conflict graph (penalty form: energy = -size + 3 * conflicts, geometric
+cooling T 1.2 -> 0.04 over a 10,000,000-iteration schedule) with a
+periodic exact-LNS polish (every 500k iterations, 25-word exact
+branch-and-bound window repair, 4s deadline).
+
+Measured speed: ~85k-116k iterations/sec; one full 1-crore schedule
+completes in ~90 seconds. A loop runner (msfq_runner.sh) chains fresh
+seeds back-to-back for 1 hour, so the engine accumulates tens of
+1-crore schedules per hour.
+
+First run (seed 42): 10,000,000 iterations, zero conflicts at freeze,
+best 482 held. The 482 record survived the first crore-step anneal.
+
+Any candidate above 482 still requires the 2-method verification
+(LCS DP + subsequence enumeration) before being recorded as a beat.
