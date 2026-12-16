@@ -602,3 +602,25 @@ Full tier3 run (m=4, deg<=2 pool, 171 words): 35,208,615 combos,
 ~93k combos/s with 4 threads (~55x the Python rate). The 4-word
 insertion front on the deg<=2 pool is now 100% exhausted. No claim
 beyond 482.
+
+## F21. Frontier engines (d2f, d2g): GPU-shaped refills, triple differential
+
+d2f: iterative refill (explicit state stack, no recursion). d2g:
+level-synchronous frontier refill (bounds for all frontier states
+computed in parallel threads; exact DFS-drain fallback if frontier
+exceeds 120k states). Both are GPU-migration stepping stones: no
+recursion, batched level operations, fixed-size bitmask states.
+
+Differential gates on a frozen witness snapshot (needed because
+stochastic engines rewrite cand_rle_482.json when they find alternate
+482 arrangements):
+- d2kernel vs d2f: pool 12=12, solved 62=62 (m=2, deg<=1)
+- d2kernel vs d2g: solved 967,932 = 967,932 (m=3, deg<=2, 810k
+  combos, every refill compared)
+Three independent implementations (Python, Rust-recursive,
+Rust-frontier) now agree.
+
+Performance (CPU): frontier refill is ~2.8x slower than recursive BnB
+(316 s vs 114 s on the m=3 workload) - expected; its payoff is
+GPU-parallel level processing, not CPU speed. Production exhaustion
+stays on the recursive kernel. No claim beyond 482.
