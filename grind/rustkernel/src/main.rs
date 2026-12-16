@@ -220,6 +220,7 @@ fn main() {
     let mut budget: f64 = 2400.0;
     let mut dpr: f64 = 2.0;
     let mut threads: usize = 4;
+    let mut max_combos: u64 = u64::MAX;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
@@ -229,6 +230,7 @@ fn main() {
             "--budget" => { budget = args[i + 1].parse().unwrap(); i += 2; }
             "--dpr" => { dpr = args[i + 1].parse().unwrap(); i += 2; }
             "--threads" => { threads = args[i + 1].parse().unwrap(); i += 2; }
+            "--max-combos" => { max_combos = args[i + 1].parse().unwrap(); i += 2; }
             _ => { i += 1; }
         }
     }
@@ -267,6 +269,10 @@ fn main() {
         for k in 0..mm { num = num * ((p as u128) - (k as u128)) / ((k as u128) + 1); }
         num as u64
     };
+    if total > max_combos {
+        println!("SKIP stage m={} max-deg={}: combos={} > limit {}", m, max_deg, total, max_combos);
+        return;
+    }
     println!("chain m={} pool={} combos={}", m, pool.len(), total);
 
 
