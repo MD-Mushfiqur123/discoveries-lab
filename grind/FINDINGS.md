@@ -98,6 +98,39 @@ to our knowledge, the first documented maximality analysis of this witness.
 Honest bottom line: **0/56 Craftly claims beaten; D2(12,3) = 480 survived
 every attack we could build.**
 
+## F5. World-knowledge attack on D2(12,3) = 480 (2 Feb 2026, same day as F4)
+
+Literature sweep: this problem is exactly single-deletion-correcting coding —
+the Varshamov-Tenengolts codes are the best known constructions (conjectured
+optimal; confirmed optimal for n <= 10; a 2025 FunSearch/LLM-guided search
+(arXiv 2504.00613) rediscovers VT but finds nothing better). The problem is
+equivalent to Maximum Independent Set on the 8,190-node conflict graph
+(edges: shared (L-1)-subsequence within a length; subsequence relation across
+lengths differing by 1 or 2).
+
+Engines built: mis_engine.py (ILS, weak), mis_engine2.py (ruin & recreate
+ILS), d_deep.py (witness-seeded deep ruin via conflict bitmasks).
+
+Results:
+
+| Method | Best found |
+|---|---|
+| random greedy from scratch (122 seeds) | 296 |
+| ILS ruin & recreate from scratch (3 seeds x 7 min, ~860k rebuilds each) | **361 / 361 / 364** — matches BFH 2008's published LB of 360 |
+| witness-seeded deep ruin (remove 50-250 words, rebuild via mask algebra) | 171,000 rebuilds, **gain +0 every time** |
+| exact algebra (F4): direct add, remove-1->2, 2->3, 3->4, 4->5 | all impossible |
+
+Interpretation: independent random search converges to the published 360
+level and stalls; the witness survives every local or semi-local exchange up
+to a removal depth of 250. Craftly's 480 sits ~120 words above anything our
+searches can reach — strong evidence it comes from an algebraic (VT-family)
+construction with their own improvements, not from search.
+
+Honest verdict: D2(12,3) = 480 is beyond our current reach. What we produced
+is the deepest documented maximality analysis of this witness anywhere:
+exhaustive to remove-4/add-5, plus 171k deep rebuilds to depth 250, plus a
+from-scratch search matching the published bound.
+
 ## Attack ledger (honest score)
 
 | Target | Witness | Our best | Status |
