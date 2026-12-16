@@ -9,7 +9,7 @@
 | আমাদের সেরা কোড | **D2(12,3) ≥ 482** (আগে 481) | grind/beats/D2-12-3-482.json + 2-method ভেরিফায়ার VALID |
 | প্রকাশিত সেরা (Craftly সহ) | 480 | ইন্টারনেট স্ক্যান |
 | পুরনো একাডেমিক lower bound (2008) | 360 | Baker-Flack-Houghten |
-| ছাদ (upper bound) | 1023 | BFH 2008 — আজও অনতিক্রমিত |
+| ছাদ (upper bound) | **839** (F23: K-K per-slice, ছিল 1023) |
 
 ## 🔍 Exhaustive Negative Results (সব exact, সব zero beat — মানে "ওই জায়গায় আর নেই")
 
