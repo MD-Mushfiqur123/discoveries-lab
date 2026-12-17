@@ -110,7 +110,8 @@ extern "C" __global__ void refill_kernel(
 {
     if (blockIdx.x != 0 || threadIdx.x != 0) return;
     int worklist = -1, freelist = -1, bump = 0;
-    long long best = dev_popcnt(cand);
+    int base = dev_popcnt(cand);
+    long long best = 0;
     int oom = 0;
 
     {
@@ -187,7 +188,7 @@ extern "C" __global__ void refill_kernel(
         nd->next = freelist; freelist = idx;
     }
 
-    *best_out = oom ? -1 : (int)best;
+    *best_out = oom ? -1 : (int)(base + best);
     *oom_out = oom;
 }
 

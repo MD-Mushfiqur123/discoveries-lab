@@ -700,3 +700,16 @@ with the offset, i.e. prune `popcnt(cand) + cnt + ub <= best` and leaf
 the differential gate. No result of the campaign changes: 482's witness
 was verified by 2-method distance check (not by refill), and no beat was
 ever claimed from these refills.
+
+F24b. FRONTIER DEDUP WAS LOSSY (found right after F24's scale fix, same day).
+Once the scale fix made refill results vary, the sparse-code differential
+(probe vs d2g) exposed a second bug: the frontier dedup keyed only on the
+FIRST 64-bit word of av (a.2.0), collapsing states that differ in the other
+127 words - massively lossy on large avail. Under the old broken scale the
+result was always base, so this was invisible. Fix: full-av comparison
+(sort by av.as_slice(), dedup equal full av keeping max cnt - genuinely
+lossless for max-extension). VALIDATION (2-method): new d2g --pair vs
+independent probe.rs on 6 pairs: exact equality (476, 477, 480, 478, 482,
+and a 76-addition case: 399+76=475 both sides). d2kernel exact refill
+speed on the real 482: 16,441 refills in 35s (~2ms each). The CUDA kernel
+received the same F24 scale fix; it has no frontier dedup.
