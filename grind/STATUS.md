@@ -1,4 +1,4 @@
-# LIVE STATUS — verdict_watcher auto-update 2026-12-17 07:13:37
+# LIVE STATUS — verdict_watcher auto-update 2026-12-17 07:14:13
 
 ## loop500 stage verdicts (machine-verified)
 - m=5 max-deg=2: chain DONE solved=852889747 tmo=0 beats=0 (11024s) 21:30:51
@@ -11,6 +11,7 @@
 - m=6 max-deg=1: chain DONE solved=322 tmo=0 beats=0 (34s) 00:40:23
 - m=5 max-deg=2: chain DONE solved=782271224 tmo=0 beats=0 (14413s) 07:12:27
 - m=4 max-deg=3: SKIP stage m=4 max-deg=3: combos=12193193320 > limit 5000000000 07:13:14
+- m=6 max-deg=2: SKIP stage m=6 max-deg=2: combos=37873734360 > limit 5000000000 07:13:51
 
 ## beats: 0 
 
