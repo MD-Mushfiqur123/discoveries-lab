@@ -679,3 +679,37 @@ derivative improvement, stated as such. Next tightening: cross-length
 conflict constraints (future work). Grind/campaign impact: the search space
 above 482 is bounded by 839, so 501+ remains open with 357 words of room.
 Implementation: grind/lab/kk_bound.py + tests (test_kk).
+
+F24. REFILL SCALE BUG (found by the CUDA differential work, 2026-12-16).
+Honest admission: the pattern is consistent across d2g, d2f AND d2kernel -
+all three were written this way. In every refill, `best` is seeded with
+cand.popcount() (~480, TOTAL code size) but the branch-and-bound states
+track `cnt` = number of ADDED words (0..~8). Two consequences:
+(a) the prune `cnt + clique_cover_ub <= best` fires at the root every time
+(0 + ub(~150) <= 480), so the extension search NEVER runs;
+(b) the leaf update `if cnt > best` can never fire.
+Net effect: every refill returns exactly |cand| = 482 - conf + m. The
+refill-dump values (480/481/482 for m=2, conf=4/3/2) confirm this exactly.
+So d2g/d2f/d2kernel are CONFLICT SCREENS, not exact extenders: they find a
+beat only when |cand| > 482 directly (conf < m), and MISS beats where
+conf >= m but the max independent addition pushes past 482. The running
+loop500 m=5 stage is therefore a conf<=4 screen - still a valid search
+mode, but incomplete. FIX (planned, both sides identically): seed/compare
+with the offset, i.e. prune `popcnt(cand) + cnt + ub <= best` and leaf
+`popcnt(cand) + cnt > best`; CPU and GPU must change together and re-pass
+the differential gate. No result of the campaign changes: 482's witness
+was verified by 2-method distance check (not by refill), and no beat was
+ever claimed from these refills.
+
+F24b. FRONTIER DEDUP WAS LOSSY (found right after F24's scale fix, same day).
+Once the scale fix made refill results vary, the sparse-code differential
+(probe vs d2g) exposed a second bug: the frontier dedup keyed only on the
+FIRST 64-bit word of av (a.2.0), collapsing states that differ in the other
+127 words - massively lossy on large avail. Under the old broken scale the
+result was always base, so this was invisible. Fix: full-av comparison
+(sort by av.as_slice(), dedup equal full av keeping max cnt - genuinely
+lossless for max-extension). VALIDATION (2-method): new d2g --pair vs
+independent probe.rs on 6 pairs: exact equality (476, 477, 480, 478, 482,
+and a 76-addition case: 399+76=475 both sides). d2kernel exact refill
+speed on the real 482: 16,441 refills in 35s (~2ms each). The CUDA kernel
+received the same F24 scale fix; it has no frontier dedup.

@@ -192,7 +192,8 @@ fn refill_frontier(adj: &[Mask], full: &Mask, cand: &Mask, deadline: Instant, ti
     for v in cand.bits() { forb = forb | adj[v]; }
     let avail = full.andnot(&forb).andnot(cand);
     if avail.is_zero() { return cand.popcount() as i64; }
-    let mut best = cand.popcount() as i64;
+    let base = cand.popcount() as i64;
+    let mut best = 0i64;
     type State = (i64, Mask, Mask);
     let mut frontier: Vec<State> = vec![(0, Mask::zero(), avail)];
     const CAP: usize = 120_000;
@@ -232,9 +233,9 @@ fn refill_frontier(adj: &[Mask], full: &Mask, cand: &Mask, deadline: Instant, ti
         if lb > best { best = lb; }
         let mut nextv = next.into_inner().unwrap();
         if nextv.len() > 4096 {
-            nextv.sort_by(|x, y| x.2 .0.cmp(&y.2 .0));
+            nextv.sort_by(|x, y| x.2 .0.as_slice().cmp(y.2 .0.as_slice()));
             nextv.dedup_by(|a, b| {
-                if a.2 .0 == b.2 .0 {
+                if a.2 .0.as_slice() == b.2 .0.as_slice() {
                     if a.0 > b.0 { b.0 = a.0; }
                     true
                 } else { false }
@@ -265,7 +266,7 @@ fn refill_frontier(adj: &[Mask], full: &Mask, cand: &Mask, deadline: Instant, ti
         }
         frontier = nextv;
     }
-    best
+    base + best
 }
 
 fn rec(ctx: &SCtx, idxs: &mut Vec<usize>, startv: usize, depth: usize, nthreads: usize) {
@@ -333,6 +334,7 @@ fn main() {
     let mut stop: u64 = u64::MAX;
     let mut dump_adj: Option<String> = None;
     let mut refill_dump: Option<String> = None;
+    let mut pair: Option<(String, String)> = None;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
@@ -345,6 +347,7 @@ fn main() {
             "--max-combos" => { max_combos = args[i + 1].parse().unwrap(); i += 2; }
             "--stop-combos" => { stop = args[i + 1].parse().unwrap(); i += 2; }
             "--dump-adj" => { dump_adj = Some(args[i + 1].clone()); i += 2; }
+            "--pair" => { pair = Some((args[i + 1].clone(), args[i + 2].clone())); i += 3; }
             "--refill-dump" => { refill_dump = Some(args[i + 1].clone()); i += 2; }
             _ => { i += 1; }
         }
@@ -371,6 +374,20 @@ fn main() {
     let mut s = Mask::zero();
     for w in &code_words { s.set(widx[w.as_str()]); }
     let nb = code_words.len() as i64;
+    if let Some((wa, wb)) = pair {
+        let va = g.words.iter().position(|w| String::from_utf8(w.clone()).unwrap() == wa).expect("word a");
+        let vb = g.words.iter().position(|w| String::from_utf8(w.clone()).unwrap() == wb).expect("word b");
+        let mut conf = Mask::zero();
+        conf = conf | (g.adj[va] & s) | (g.adj[vb] & s);
+        let cand = s.andnot(&conf) | {
+            let mut m = Mask::zero(); m.set(va); m.set(vb); m
+        };
+        let full = Mask::full(n);
+        let mut t = false;
+        let sz = refill_frontier(&g.adj, &full, &cand, Instant::now() + Duration::from_secs_f64(60.0), &mut t, 1);
+        println!("pair {} {} conf={} cand_pop={} refill={}", wa, wb, conf.popcount(), cand.popcount(), sz);
+        return;
+    }
 
     let mut pool: Vec<(i64, usize)> = Vec::new();
     for v in 0..n {

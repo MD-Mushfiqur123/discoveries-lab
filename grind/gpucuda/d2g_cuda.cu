@@ -44,14 +44,14 @@ struct Node {
 #define CK(x) do { cudaError_t e = (x); if (e != cudaSuccess) { \
     fprintf(stderr, "CUDA error %s @%d\n", cudaGetErrorString(e), __LINE__); exit(2); } } while (0)
 
-__device__ int dev_popcnt(const u64* a, int n) {
+__device__ int dev_popcnt(const u64* a) {
     int s = 0;
-    for (int i = 0; i < n; i++) s += __popcll(a[i]);
+    for (int i = 0; i < NW; i++) s += __popcll(a[i]);
     return s;
 }
 
-__device__ int dev_lowest(const u64* a, int n) {
-    for (int i = 0; i < n; i++)
+__device__ int dev_lowest(const u64* a) {
+    for (int i = 0; i < NW; i++)
         if (a[i]) {
             u64 b = a[i] & (~a[i] + 1ULL);
             return i * 64 + (__ffsll(b) - 1);
@@ -59,23 +59,23 @@ __device__ int dev_lowest(const u64* a, int n) {
     return -1;
 }
 
-__device__ int dev_is_zero(const u64* a, int n) {
-    for (int i = 0; i < n; i++) if (a[i]) return 0;
+__device__ int dev_is_zero(const u64* a) {
+    for (int i = 0; i < NW; i++) if (a[i]) return 0;
     return 1;
 }
 
-__device__ int dev_ccub(const u64* av, const u64* adj, int n) {
+__device__ int dev_ccub(const u64* av, const u64* adj) {
     u64 remaining[NW];
     u64 clique[NW];
     u64 candm[NW];
-    for (int i = 0; i < n; i++) remaining[i] = av[i];
+    for (int i = 0; i < NW; i++) remaining[i] = av[i];
     int cliques = 0;
     for (;;) {
-        if (dev_is_zero(remaining, n)) break;
+        if (dev_is_zero(remaining)) break;
         cliques++;
         int bv = -1;
         long long bd = -1;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < NW; i++) {
             u64 w = remaining[i];
             while (w) {
                 u64 b = w & (~w + 1ULL);
@@ -83,34 +83,35 @@ __device__ int dev_ccub(const u64* av, const u64* adj, int n) {
                 int v = i * 64 + (__ffsll(b) - 1);
                 const u64* row = adj + (size_t)v * NW;
                 long long dd = 0;
-                for (int k = 0; k < n; k++) dd += __popcll(row[k] & remaining[k]);
+                for (int k = 0; k < NW; k++) dd += __popcll(row[k] & remaining[k]);
                 if (dd > bd) { bd = dd; bv = v; }
             }
         }
         for (int k = 0; k < NW; k++) clique[k] = 0;
         clique[bv >> 6] |= 1ULL << (bv & 63);
         const u64* brow = adj + (size_t)bv * NW;
-        for (int k = 0; k < n; k++) candm[k] = remaining[k] & brow[k];
+        for (int k = 0; k < NW; k++) candm[k] = remaining[k] & brow[k];
         for (;;) {
-            int v = dev_lowest(candm, n);
+            int v = dev_lowest(candm);
             if (v < 0) break;
             clique[v >> 6] |= 1ULL << (v & 63);
             const u64* r2 = adj + (size_t)v * NW;
-            for (int k = 0; k < n; k++) candm[k] &= r2[k] & remaining[k];
+            for (int k = 0; k < NW; k++) candm[k] &= r2[k] & remaining[k];
         }
-        for (int k = 0; k < n; k++) remaining[k] &= ~clique[k];
+        for (int k = 0; k < NW; k++) remaining[k] &= ~clique[k];
     }
     return cliques;
 }
 
 // gridDim=1, blockDim=1: single thread refills exactly one combo
 extern "C" __global__ void refill_kernel(
-    const u64* adj, const u64* cand, const u64* full, int n,
+    const u64* adj, const u64* cand, const u64* full,
     int poolCap, int* best_out, int* oom_out, Node* pool)
 {
     if (blockIdx.x != 0 || threadIdx.x != 0) return;
     int worklist = -1, freelist = -1, bump = 0;
-    long long best = dev_popcnt(cand, n);
+    int base = dev_popcnt(cand);
+    long long best = 0;
     int oom = 0;
 
     {
@@ -119,7 +120,7 @@ extern "C" __global__ void refill_kernel(
         else {
             Node* nd = &pool[r];
             nd->cnt = 0;
-            for (int k = 0; k < n; k++) {
+            for (int k = 0; k < NW; k++) {
                 u64 forb = 0;
                 u64 c = cand[k];
                 while (c) {
@@ -127,7 +128,7 @@ extern "C" __global__ void refill_kernel(
                     c ^= b;
                     int v = k * 64 + (__ffsll(b) - 1);
                     const u64* row = adj + (size_t)v * NW;
-                    for (int j = 0; j < n; j++) forb |= row[j];
+                    for (int j = 0; j < NW; j++) forb |= row[j];
                 }
                 nd->av[k] = full[k] & ~forb & ~cand[k];
             }
@@ -141,19 +142,19 @@ extern "C" __global__ void refill_kernel(
         Node* nd = &pool[idx];
         worklist = nd->next;
 
-        if (dev_is_zero(nd->av, n)) {
+        if (dev_is_zero(nd->av)) {
             if ((long long)nd->cnt > best) best = nd->cnt;
             nd->next = freelist; freelist = idx;
             continue;
         }
-        long long ub = dev_ccub(nd->av, adj, n);
+        long long ub = dev_ccub(nd->av, adj);
         if ((long long)nd->cnt + ub <= best) {
             nd->next = freelist; freelist = idx;
             continue;
         }
         int bv = -1;
         long long bd = -1;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < NW; i++) {
             u64 w = nd->av[i];
             while (w) {
                 u64 b = w & (~w + 1ULL);
@@ -161,7 +162,7 @@ extern "C" __global__ void refill_kernel(
                 int v = i * 64 + (__ffsll(b) - 1);
                 const u64* row = adj + (size_t)v * NW;
                 long long dd = 0;
-                for (int k = 0; k < n; k++) dd += __popcll(row[k] & nd->av[k]);
+                for (int k = 0; k < NW; k++) dd += __popcll(row[k] & nd->av[k]);
                 if (dd > bd) { bd = dd; bv = v; }
             }
         }
@@ -174,12 +175,12 @@ extern "C" __global__ void refill_kernel(
         if (c1 < 0 || c2 < 0) { oom = 1; break; }
         Node* n1 = &pool[c1];
         n1->cnt = nd->cnt + 1;
-        for (int k = 0; k < n; k++) n1->av[k] = nd->av[k];
+        for (int k = 0; k < NW; k++) n1->av[k] = nd->av[k];
         n1->av[wv] &= ~bitv;
-        for (int k = 0; k < n; k++) n1->av[k] &= ~brow[k];
+        for (int k = 0; k < NW; k++) n1->av[k] &= ~brow[k];
         Node* n2 = &pool[c2];
         n2->cnt = nd->cnt;
-        for (int k = 0; k < n; k++) n2->av[k] = nd->av[k];
+        for (int k = 0; k < NW; k++) n2->av[k] = nd->av[k];
         n2->av[wv] &= ~bitv;
         n2->next = worklist;
         n1->next = c2;
@@ -187,7 +188,7 @@ extern "C" __global__ void refill_kernel(
         nd->next = freelist; freelist = idx;
     }
 
-    *best_out = oom ? -1 : (int)best;
+    *best_out = oom ? -1 : (int)(base + best);
     *oom_out = oom;
 }
 
@@ -337,7 +338,7 @@ int main(int argc, char** argv) {
                 for (int k = 0; k < NW; k++) g_hcand[k] = (g_s_h[k] & ~conf[k]) | wmask[k];
 
                 CK2(cudaMemcpy(g_dcand, g_hcand.data(), NW * 8, cudaMemcpyHostToDevice));
-                refill_kernel<<<1, 1>>>(g_dadj, g_dcand, g_dfull, g_n, g_poolcap, g_dbest, g_doom, g_dpool);
+                refill_kernel<<<1, 1>>>(g_dadj, g_dcand, g_dfull, g_poolcap, g_dbest, g_doom, g_dpool);
                 CK2(cudaGetLastError());
                 CK2(cudaDeviceSynchronize());
                 CK2(cudaMemcpy(&h_best_v, g_dbest, 4, cudaMemcpyDeviceToHost));

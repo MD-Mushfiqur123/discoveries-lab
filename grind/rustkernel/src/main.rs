@@ -181,6 +181,7 @@ fn clique_cover_ub(av: &Mask, adj: &[Mask]) -> i64 {
 struct Refill<'a> {
     adj: &'a [Mask],
     full: Mask,
+    base: i64,
     best: i64,
     best_mask: Mask,
     timed_out: bool,
@@ -198,11 +199,12 @@ impl<'a> Refill<'a> {
         let forb = Self::forbidden_of(cand, self.adj);
         let avail = self.full.andnot(&forb).andnot(cand);
         if avail.is_zero() { return cand.popcount() as i64; }
-        self.best = cand.popcount() as i64;
+        self.base = cand.popcount() as i64;
+        self.best = 0;
         self.best_mask = Mask::zero();
         self.timed_out = false;
         self.bnb(0, Mask::zero(), &avail);
-        self.best
+        self.base + self.best
     }
 
     fn bnb(&mut self, cnt: i64, chosen: Mask, av: &Mask) -> bool {
@@ -327,7 +329,7 @@ impl<'a> Ctx<'a> {
                 let mut conf = Mask::zero();
                 for &a in idxs.iter() { conf = conf | (self.adj[self.pool[a].1] & self.s); }
                 let cand = self.s.andnot(&conf) | wmask;
-                let mut rf = Refill { adj: self.adj, full: self.full, best: 0, best_mask: Mask::zero(), timed_out: false, deadline: Instant::now() + Duration::from_secs_f64(self.dpr) };
+                let mut rf = Refill { adj: self.adj, full: self.full, base: 0, best: 0, best_mask: Mask::zero(), timed_out: false, deadline: Instant::now() + Duration::from_secs_f64(self.dpr) };
                 let sz = rf.run(&cand);
                 if rf.timed_out { self.timed.fetch_add(1, Ordering::SeqCst); } else { self.solved.fetch_add(1, Ordering::SeqCst); }
                 if sz > self.nb {
