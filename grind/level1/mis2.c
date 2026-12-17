@@ -36,6 +36,13 @@ static void rebuild_avail(void){
 }
 static unsigned long long *valid;
 
+static void apply_via_mask(int v){
+    setbit(chosen_mask, v); inset[v] = 1;
+    const unsigned long long *a = adj + (size_t)v * W64;
+    for (int s = 0; s < W64; s++) avail[s] &= ~a[s];
+    clrbit(avail, v);
+}
+
 static int greedy_fill(int randomize){
     int added = 0;
     for (;;){
@@ -124,23 +131,57 @@ int main(int argc, char **argv){
     avail = malloc(W64 * 8);
     inset = calloc(N, 1);
     memcpy(avail, valid, W64 * 8);
+    if (argc > 4){
+        /* seed from witness file (JSON array of quoted words) */
+        FILE *sf = fopen(argv[4], "r");
+        if (sf){
+            char buf[65536];
+            size_t got = fread(buf, 1, sizeof buf - 1, sf); buf[got] = 0; fclose(sf);
+            int seeded = 0;
+            for (char *p = buf; *p; ){
+                while (*p && *p != '"') p++;
+                if (!*p) break;
+                p++;
+                char *e = p; while (*e && *e != '"') e++;
+                *e = 0;
+                for (int v = 0; v < N; v++){
+                    if (strcmp(wstr[v], p) == 0){
+                        if (!inset[v] && !getbit(chosen_mask, v)){
+                            /* check availability */
+                            const unsigned long long *a = adj + (size_t)v * W64;
+                            int ok = 1;
+                            for (int t = 0; t < W64 && ok; t++) if (avail[t] >> (v & 63) & 1ULL) { }
+                            if (getbit(avail, v)){ apply_via_mask(v); seeded++; }
+                        }
+                        break;
+                    }
+                }
+                p = e + 1;
+            }
+            fprintf(stderr, "[%s] seeded %d words from %s\n", tag, seeded, argv[4]);
+        }
+    }
     greedy_fill(0);
     int best = count_chosen();
     unsigned char *bestset = malloc(N); memcpy(bestset, inset, N);
     fprintf(stderr, "[%s] greedy seed=%d\n", tag, best);
 
+    int prev_cur = best;
     time_t t0 = time(0);
     unsigned long long it = 0, stall = 0;
-    char fnj[256]; snprintf(fnj, sizeof fnj, "/tmp/level1/best_%s.json", tag);
+    char fnj[256]; snprintf(fnj, sizeof fnj, "best_%s.json", tag);
     while ((unsigned long long)(time(0) - t0) < SECONDS){
         it++;
-        /* rebuild from best with kick */
-        memcpy(chosen_mask, ((void*)0), 0);
-        memset(chosen_mask, 0, W64 * 8);
-        memset(inset, 0, N);
-        for (int v = 0; v < N; v++) if (bestset[v]){ setbit(chosen_mask, v); inset[v] = 1; }
-        rebuild_avail();
-        int k = 1 + rnd(5);
+        /* plateau walk: keep current state if equal to best, else rebuild from best */
+        if (prev_cur < best || (prev_cur == best && (rnd64() & 1))){
+            memset(chosen_mask, 0, W64 * 8);
+            memset(inset, 0, N);
+            for (int v = 0; v < N; v++) if (bestset[v]){ setbit(chosen_mask, v); inset[v] = 1; }
+            rebuild_avail();
+        } else {
+            rebuild_avail();
+        }
+        int k = 1 + rnd(9);
         for (int q = 0; q < k; q++){
             /* remove random chosen */
             int total = count_chosen();
@@ -168,6 +209,7 @@ int main(int argc, char **argv){
             fclose(g);
             fprintf(stderr, "[%s] it=%llu NEW BEST %d (%llus)\n", tag, it, best, (unsigned long long)(time(0)-t0));
         }
+        prev_cur = cur;
         if (cur <= best) stall++;
         if (stall > 150){
             stall = 0;
