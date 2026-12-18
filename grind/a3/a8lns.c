@@ -32,7 +32,7 @@ static int support(int i, int *pos) {
     return c;
 }
 
-static int cadj[MAXM][MW];
+static uint64_t cadj[MAXM][MW];
 static int bestset[MAXM], curset[MAXM], bestsz, nodecap, nodes, target;
 
 static void bb_update(int *cand, int depth) {
@@ -126,6 +126,12 @@ static int check_invariant(int iters) {
     }
     if (cnt != total || viol > 0) {
         fprintf(stderr, "[INVARIANT FAIL] iters=%d count=%d total=%d viol=%d\n", iters, cnt, total, viol);
+        FILE *g = fopen("badset.json", "w");
+        fprintf(g, "[");
+        int f2 = 1;
+        for (int i = 0; i < N; i++) if (chosen[i]) { if (!f2) fprintf(g, ","); fprintf(g, "\"%s\"", words[i]); f2 = 0; }
+        fprintf(g, "]");
+        fclose(g);
         return 0;
     }
     return 1;
@@ -145,9 +151,11 @@ int main(int argc, char **argv) {
     f = fopen(wpath, "r");
     for (int i = 0; i < N; i++) fscanf(f, "%8s", words[i]);
     fclose(f);
-    for (int i = 0; i < N; i++)
+    for (int i = 0; i < N; i++) {
         for (int k = 0; k < W64; k++)
-            mask[i][k] = gmask[i][k] | (1ULL << (i & 63));
+            mask[i][k] = gmask[i][k];
+        mask[i][i >> 6] |= 1ULL << (i & 63);
+    }
 
     rngs = (argc > 5) ? strtoull(argv[5], 0, 10) : 12345;
     if (!rngs) rngs = 12345;
@@ -211,7 +219,7 @@ int main(int argc, char **argv) {
             for (int kk = 0; kk < W64; kk++) if (mask[j][kk] & keep[kk]) { freej = 0; break; }
             if (freej) cand[m++] = j;
         }
-        memset(cadj, 0, sizeof(int) * (size_t)m * MW);
+        memset(cadj, 0, sizeof(uint64_t) * (size_t)m * MW);
         for (int i = 0; i < m; i++)
             for (int j = i + 1; j < m; j++)
                 if ((mask[cand[i]][cand[j] >> 6] >> (cand[j] & 63)) & 1) {
