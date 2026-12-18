@@ -14,7 +14,19 @@ Exhaustive results (each rung fully enumerated, no sampling):
 | drop3 + add4    | all triples of positions; need 4 cands with clist ⊆ U | FAIL — ZERO triples have pool >= 4 |
 | drop4 + add5    | C(176,4) = 38,630,900 | FAIL — ZERO quads have pool >= 5 |
 | drop4 + add6    | same run            | FAIL — ZERO quads have pool >= 6 |
-| drop5 + add6    | C(176,5) = 1,859,528,920 | RUNNING (a8lift5) |
+| drop5 + add6    | C(176,5) = 1,328,902,960 | FAIL — ZERO quints have pool >= 6 |
+| any set S, |U|<=7 | clique-DFS, 1.5M nodes | FAIL — bestgain=0 |
+| any set S, |U|<=8 | clique-DFS, 9.4M nodes | FAIL — bestgain=0 |
+| any set S, |U|<=9 | clique-DFS, 56.7M nodes | FAIL — bestgain=0 |
+| any set S, |U|<=10 | clique-DFS | RUNNING (a8clique10) |
+
+General form: a lift = compatible set S of non-code words, drop U = union of
+their conflict lists; new size = 176 - |U| + |S|. Beat needs |S| > |U|.
+The union-budget clique-DFS (a8clique.c) covers ALL drop-k rungs at once.
+BUG NOTE: first clique-DFS run had `int keep = U[0]` truncation (u64 -> 32
+bits) which corrupted backtracking state and produced a FALSE "FOUND 177";
+the independent Python verification caught it (union was 8, not 6). Fixed to
+uint64_t; the verified result is FAIL at budgets 7/8/9.
 
 Key structural fact: for a drop-set U, any addable word must have its entire
 conflict list inside U (cands.py / small_cands.json: 238 words with |clist|<=3).
