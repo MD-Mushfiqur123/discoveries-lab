@@ -40,6 +40,10 @@ static void drop(int v) {
     curcnt--;
     recompute_blocked();
 }
+static void drop_light(int v) {
+    chosen[v >> 6] &= ~(1ULL << (v & 63));
+    curcnt--;
+}
 static unsigned long long rs = 88172645463325252ULL;
 static unsigned long long xr(void) {
     rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17;
@@ -156,14 +160,14 @@ int main(int argc, char **argv) {
             int s = below(nsup);
             for (int k = 0; k < supcnt[s]; k++) {
                 int v = suplist[s][k];
-                if (chosen[v >> 6] >> (v & 63) & 1) drop(v);
+                if (chosen[v >> 6] >> (v & 63) & 1) drop_light(v);
             }
         } else if (type <= 7) {
             for (int r = 0; r < 2; r++) {
                 int s = below(nsup);
                 for (int k = 0; k < supcnt[s]; k++) {
                     int v = suplist[s][k];
-                    if (chosen[v >> 6] >> (v & 63) & 1) drop(v);
+                    if (chosen[v >> 6] >> (v & 63) & 1) drop_light(v);
                 }
             }
         } else drops = 10 + below(21);
@@ -171,10 +175,11 @@ int main(int argc, char **argv) {
             int tries = 0;
             for (;;) {
                 int v = below(N);
-                if (chosen[v >> 6] >> (v & 63) & 1) { drop(v); break; }
+                if (chosen[v >> 6] >> (v & 63) & 1) { drop_light(v); break; }
                 if (++tries > 4 * N) break;
             }
         }
+        recompute_blocked();
         /* SA-style refill: mix greedy takes with random free takes */
         for (;;) {
             int free_v = -1;
