@@ -42,3 +42,18 @@ Notation check: A₃(n,d,w) follows Östergård–Svanström; the earlier sessio
 2. SA grind to ≥176; if 177 witness found: 2-method audit (independent pairwise Hamming checker + fresh engine recheck) before any claim.
 3. Fallback construction path: orbit-based hybrid (C₇-cyclic skeleton like the published 161 + SA on value patterns).
 4. Paper 1 material from this session: published-LB table verification method, SA-with-structured-kicks algorithm, unsound-bound cautionary note, exact graph statistics.
+
+## 6. UPDATE — published bounds confirmed (Bogdanova, Serdica Math. J. 26 (2000) 5-12)
+
+Fetched and read: G. Bogdanova, "New bounds for the maximum size of ternary constant weight codes", Serdica Math. J. 26 (2000), 5-12. Table 3.1 (d=3), w=5 block (columns OCR-reordered; sane order = Lower, Upper, lexicode size):
+
+| n | LB | UB | her lexicode |
+|---|----|----|--------------|
+| 5 | 3 | 4 | 4 |
+| 6 | 15 | 24 | 24 |
+| 7 | 47 | 84 | 70 |
+| **8** | **106** | **224** | **148** |
+
+- So published chain: Bogdanova 2000 LB 148 (lexicode) → Östergård–Svanström EJC 2002 LB **161** (C₇-cyclic) → Craftly 176 (own search, unpublished?) → **our SA 171 (live)**.
+- No published UB below 177 is known to us: Bogdanova UB = 224; Johnson-type ≈ 198; Corollary 13 does not exclude M=177. **A verified 177 witness = new published-record lower bound.**
+- Fetched via https://www.math.bas.bg/serdica/2000/2000-005-012.pdf
