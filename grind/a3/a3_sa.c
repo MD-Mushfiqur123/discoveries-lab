@@ -131,7 +131,7 @@ int main(int argc, char **argv){
     unsigned char bst[NS], bv1[NS][W], bv2[NS][W];
     time_t t0 = time(0);
     unsigned long long it = 0, since_save = 0;
-    char fnj[256]; snprintf(fnj, sizeof fnj, "/tmp/grind-a3/best_%s.json", tag);
+    char fnj[256]; snprintf(fnj, sizeof fnj, "best_%s.json", tag);
     while ((unsigned long long)(time(0) - t0) < SECONDS){
         it++; since_save++;
         T *= COOL; if (T < 0.02) T = 0.02;
