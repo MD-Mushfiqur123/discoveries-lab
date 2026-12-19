@@ -112,6 +112,31 @@ int main(int argc, char **argv) {
     fclose(f);
     bestset = malloc(N * sizeof(int)); curset = malloc(N * sizeof(int));
     bestsize = 0; nodes = 0;
+    if (argc > 4) {
+        FILE *sf = fopen(argv[4], "rb");
+        if (sf) {
+            static char buf[1 << 20];
+            int bl = fread(buf, 1, sizeof buf - 1, sf);
+            buf[bl] = 0;
+            fclose(sf);
+            int L = strlen(words[0]);
+            for (int i = 0; i + L <= bl; i++) {
+                int ok = buf[i] >= '0' && buf[i] <= '2';
+                for (int t = 1; ok && t < L; t++) ok = buf[i + t] >= '0' && buf[i + t] <= '2';
+                if (!ok) continue;
+                if (i > 0 && buf[i - 1] >= '0' && buf[i - 1] <= '2') continue;
+                if (i + L < bl && buf[i + L] >= '0' && buf[i + L] <= '2') continue;
+                for (int j = 0; j < N; j++)
+                    if (words[j][L] == 0 && !strncmp(words[j], buf + i, L)) {
+                        int dup = 0;
+                        for (int t = 0; t < bestsize; t++) if (bestset[t] == j) dup = 1;
+                        if (!dup) bestset[bestsize++] = j;
+                        break;
+                    }
+            }
+            fprintf(stderr, "[exact] incumbent=%d\n", bestsize);
+        }
+    }
     time(&deadline); deadline += tlim;
     fprintf(stderr, "[exact] N=%d R=%d limit=%ds\n", N, R, tlim);
     unsigned long long cand[4096 / 64 * 64];
