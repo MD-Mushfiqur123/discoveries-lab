@@ -1,0 +1,96 @@
+name: d2-hunt
+
+on:
+  workflow_dispatch:
+    inputs:
+      size:    { description: 'code size target',   default: '17' }
+      d:       { description: 'min ID-distance',    default: '7' }
+      maxlen:  { description: 'max word length',    default: '12' }
+      jobs:    { description: 'parallel jobs (max 20)', default: '20' }
+      seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
+      seed:    { description: 'seed witness path',  default: 'claims-56/d2-12-7-16/D2-12-7-16.json' }
+
+permissions:
+  contents: write
+
+concurrency:
+  group: d2-hunt
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.mk.outputs.idx }}
+    steps:
+      - id: mk
+        run: |
+          N=${{ github.event.inputs.jobs }}
+          echo "idx=$(python3 -c "import json;print(json.dumps(list(range(int('$N')))))")" >> $GITHUB_OUTPUT
+
+  hunt:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        idx: ${{ fromJson(needs.matrix.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build engine
+        run: gcc -O2 -march=native grind/d2/d2tabu.c -o d2tabu -lm
+      - name: Exhaustive extension check (instant win if it passes)
+        run: |
+          python3 grind/d2/extend_check.py "${{ github.event.inputs.seed }}" ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} ${{ github.event.inputs.size }} | tee ext-j${{ matrix.idx }}.txt || true
+      - name: Search (bitset tabu + exhaustive 2/3-swap repair)
+        run: |
+          SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
+          ./d2tabu ${{ github.event.inputs.size }} ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} ${{ github.event.inputs.seconds }} "${{ github.event.inputs.seed }}" wit-j${{ matrix.idx }}.json $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
+      - name: Verify on FOUND
+        id: verify
+        run: |
+          FOUND=no
+          if grep -q "^FOUND" hunt-j${{ matrix.idx }}.log; then
+            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
+            grep -q VALID verify-j${{ matrix.idx }}.txt && FOUND=yes
+          fi
+          if grep -q "^EXT-FOUND" ext-j${{ matrix.idx }}.txt; then
+            W=$(sed -n 's/^EXT-FOUND //p' ext-j${{ matrix.idx }}.txt)
+            python3 -c "
+import json
+w = json.load(open('${{ github.event.inputs.seed }}'))
+w.append('$W')
+json.dump(w, open('wit-j${{ matrix.idx }}.json','w'), indent=1)"
+            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
+            grep -q VALID verify-j${{ matrix.idx }}.txt && FOUND=yes
+          fi
+          echo "found=$FOUND" >> $GITHUB_OUTPUT
+      - name: Save witness to a3-hunt-findings branch
+        if: steps.verify.outputs.found == 'yes'
+        run: |
+          git config user.name "Vibe Agent"
+          git config user.email "vibe@mistral.ai"
+          git fetch origin a3-hunt-findings || true
+          git checkout -B a3-hunt-findings $(git rev-parse --verify origin/a3-hunt-findings 2>/dev/null || HEAD)
+          mkdir -p hunt
+          cp wit-j${{ matrix.idx }}.json hunt/witness-d2-${{ github.event.inputs.size }}-d${{ github.event.inputs.d }}-j${{ matrix.idx }}.json
+          cp verify-j${{ matrix.idx }}.txt hunt/
+          git add hunt
+          git commit -m "d2-hunt: verified witness D2(ID-dist ${{ github.event.inputs.d }}, len<=${{ github.event.inputs.maxlen }}) size ${{ github.event.inputs.size }} (job ${{ matrix.idx }})"
+          git push origin a3-hunt-findings
+      - name: Chain next run (24/7)
+        if: always() && github.event.inputs.seconds >= '18000'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh workflow run d2-hunt \
+            --repo ${{ github.repository }} \
+            -f size=${{ github.event.inputs.size }} \
+            -f d=${{ github.event.inputs.d }} \
+            -f maxlen=${{ github.event.inputs.maxlen }} \
+            -f jobs=${{ github.event.inputs.jobs }} \
+            -f seconds=${{ github.event.inputs.seconds }} \
+            -f seed="${{ github.event.inputs.seed }}" || true
