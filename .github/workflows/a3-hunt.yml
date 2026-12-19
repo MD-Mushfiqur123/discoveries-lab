@@ -8,7 +8,7 @@ on:
       w:       { description: 'constant weight w',    default: '8' }
       target:  { description: 'code size target',     default: '59' }
       jobs:    { description: 'parallel jobs (max 20)', default: '20' }
-      seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
+      seconds: { description: 'search seconds per job (max 21000)', default: '21000'  # 350 min — nearest safe value under the 360-min GitHub cap }
       seed:    { description: 'optional seed file path', default: 'claims-56/our-witnesses/best_x948b.json' }
 
 permissions:
@@ -72,6 +72,17 @@ jobs:
           git add hunt
           git commit -m "a3-hunt: verified witness A3(${{ github.event.inputs.n }},${{ github.event.inputs.d }},${{ github.event.inputs.w }}) = ${{ github.event.inputs.target }} (job ${{ matrix.idx }})"
           git push origin a3-hunt-findings
+      - name: Chain next run (24/7)
+        if: always() && github.event.inputs.seconds >= '18000'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh workflow run a3-hunt --ref ${{ github.ref_name }} \
+            -f n=${{ github.event.inputs.n }} -f d=${{ github.event.inputs.d }} \
+            -f w=${{ github.event.inputs.w }} -f target=${{ github.event.inputs.target }} \
+            -f jobs=${{ github.event.inputs.jobs }} -f seconds=${{ github.event.inputs.seconds }} \
+            -f seed="${{ github.event.inputs.seed }}" || echo "chain skipped (will retry on next manual run)"
       - name: Upload log
         uses: actions/upload-artifact@v4
         if: always()
