@@ -1,0 +1,82 @@
+name: a3-hunt
+
+on:
+  workflow_dispatch:
+    inputs:
+      n:       { description: 'word length n',        default: '9' }
+      d:       { description: 'min distance d',       default: '4' }
+      w:       { description: 'constant weight w',    default: '8' }
+      target:  { description: 'code size target',     default: '59' }
+      jobs:    { description: 'parallel jobs (max 20)', default: '20' }
+      seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
+      seed:    { description: 'optional seed file path', default: 'claims-56/our-witnesses/best_x948b.json' }
+
+permissions:
+  contents: write
+
+concurrency:
+  group: a3-hunt
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.mk.outputs.idx }}
+    steps:
+      - id: mk
+        run: |
+          N=${{ github.event.inputs.jobs }}
+          echo "idx=$(python3 -c "import json;print(json.dumps(list(range(int('$N')))))")" >> $GITHUB_OUTPUT
+
+  hunt:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        idx: ${{ fromJson(needs.matrix.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build graph and engine
+        run: |
+          python3 grind/a3/a3gen_graph.py ${{ github.event.inputs.n }} ${{ github.event.inputs.d }} ${{ github.event.inputs.w }} hunt.adj
+          gcc -O2 -march=native grind/a3/a9tabu.c -o a9tabu -lm
+      - name: Search (tabu/penalty)
+        run: |
+          SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
+          SEEDFILE="${{ github.event.inputs.seed }}"
+          [ -f "$SEEDFILE" ] || SEEDFILE=no-seed
+          ./a9tabu hunt.adj ${{ github.event.inputs.seconds }} j${{ matrix.idx }} "$SEEDFILE" ${{ github.event.inputs.target }} $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
+      - name: Verify on FEASIBLE
+        id: verify
+        run: |
+          if grep -q FEASIBLE hunt-j${{ matrix.idx }}.log; then
+            python3 grind/a3/a3_verify.py tabu_j${{ matrix.idx }}.json ${{ github.event.inputs.n }} ${{ github.event.inputs.d }} ${{ github.event.inputs.w }} | tee verify-j${{ matrix.idx }}.txt
+            grep -q VALID verify-j${{ matrix.idx }}.txt && echo "found=true" >> $GITHUB_OUTPUT || echo "found=false" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+      - name: Save witness to a3-hunt-findings branch
+        if: steps.verify.outputs.found == 'true'
+        run: |
+          git config user.name "Vibe Agent"
+          git config user.email "vibe@mistral.ai"
+          git fetch origin a3-hunt-findings || true
+          git checkout -B a3-hunt-findings $(git rev-parse --verify origin/a3-hunt-findings 2>/dev/null || HEAD)
+          mkdir -p hunt
+          cp tabu_j${{ matrix.idx }}.json hunt/witness-n${{ github.event.inputs.n }}-d${{ github.event.inputs.d }}-w${{ github.event.inputs.w }}-${{ github.event.inputs.target }}-j${{ matrix.idx }}.json
+          cp verify-j${{ matrix.idx }}.txt hunt/
+          git add hunt
+          git commit -m "a3-hunt: verified witness A3(${{ github.event.inputs.n }},${{ github.event.inputs.d }},${{ github.event.inputs.w }}) = ${{ github.event.inputs.target }} (job ${{ matrix.idx }})"
+          git push origin a3-hunt-findings
+      - name: Upload log
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hunt-log-j${{ matrix.idx }}
+          path: |
+            hunt-j${{ matrix.idx }}.log
+            verify-j${{ matrix.idx }}.txt
