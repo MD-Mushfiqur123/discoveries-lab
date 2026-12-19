@@ -12,6 +12,8 @@ static int NN, WW, WLEN, TARGET;
 static uint64_t adj[NMAX][MWMAX];
 static char words[NMAX][16];
 static int inS[NMAX], members[NMAX], mpos[NMAX], mcount = 0;
+static int confcnt[NMAX];
+static int tabuUntil[NMAX];
 static uint64_t rngs = 88172645463325252ULL;
 
 static inline uint64_t rnd(void) {
@@ -42,6 +44,57 @@ static void del_pos(int p) {
     members[p] = members[--mcount];
     mpos[members[p]] = p;
     inS[w] = 0;
+}
+
+static int try_repair(void) {
+    int C[8], nC = 0;
+    for (int t = 0; t < mcount && nC < 8; t++)
+        if (confcnt[members[t]] > 0) C[nC++] = members[t];
+    if (nC == 0 || nC > 4) return 0;
+    for (int a = 0; a < nC; a++) {
+        for (int x = 0; x < NN; x++) {
+            if (inS[x]) continue;
+            int c = 0;
+            for (int t = 0; t < mcount && !c; t++) {
+                int m2 = members[t];
+                if (m2 == C[a]) continue;
+                if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+            }
+            if (!c) {
+                int p = mpos[C[a]];
+                del_pos(p);
+                add_word(x);
+                return 1;
+            }
+        }
+    }
+    for (int a = 0; a < nC; a++) {
+        for (int b = a + 1; b < nC; b++) {
+            static int fr[NMAX];
+            int nf = 0;
+            for (int x = 0; x < NN; x++) {
+                if (inS[x] || x == C[a] || x == C[b]) continue;
+                int c = 0;
+                for (int t = 0; t < mcount && !c; t++) {
+                    int m2 = members[t];
+                    if (m2 == C[a] || m2 == C[b]) continue;
+                    if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+                }
+                if (!c) fr[nf++] = x;
+            }
+            for (int i = 0; i < nf; i++)
+                for (int j2 = i + 1; j2 < nf; j2++)
+                    if (!pair_conf(fr[i], fr[j2])) {
+                        int p1 = mpos[C[a]], p2 = mpos[C[b]];
+                        del_pos(p1 > p2 ? p1 : p2);
+                        del_pos(p1 > p2 ? p2 : p1);
+                        add_word(fr[i]);
+                        add_word(fr[j2]);
+                        return 1;
+                    }
+        }
+    }
+    return 0;
 }
 
 static void save_code(const char *tag) {
@@ -108,8 +161,6 @@ int main(int argc, char **argv) {
     cost /= 2;
     fprintf(stderr, "[tabu] start cost=%d size=%d\n", (int)cost, mcount);
 
-    static int confcnt[NMAX];
-    static int tabuUntil[NMAX];
     memset(confcnt, 0, sizeof confcnt);
     memset(tabuUntil, 0, sizeof tabuUntil);
     for (int t = 0; t < mcount; t++) confcnt[members[t]] = conf_with_set(members[t]);
@@ -124,6 +175,15 @@ int main(int argc, char **argv) {
 
     while (time(0) < deadline) {
         iters++;
+        if (cost <= 2 && cost > 0 && (iters & 0xFFFF) == 0) {
+            if (try_repair()) {
+                cost = 0;
+                for (int t = 0; t < mcount; t++) confcnt[members[t]] = conf_with_set(members[t]);
+                for (int t = 0; t < mcount; t++) cost += confcnt[members[t]];
+                cost /= 2;
+                fprintf(stderr, "[tabu] REPAIRED to cost=%d (iters=%ld)\n", (int)cost, iters);
+            }
+        }
         if (cost == 0) {
             fprintf(stderr, "[tabu] FEASIBLE size=%d iters=%ld\n", mcount, iters);
             save_code(tag);
