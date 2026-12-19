@@ -10,10 +10,11 @@ on:
       jobs:    { description: 'parallel jobs (max 20)', default: '20' }
       # seconds 21000 = 350 min, nearest safe value under the 360-min GitHub cap
       seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
-      seed:    { description: 'optional seed file path', default: 'claims-56/our-witnesses/best_x948b.json' }
+      seed:    { description: 'optional seed file path', default: 'claims-catalog/our-witnesses/best_x948b.json' }
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: a3-hunt
