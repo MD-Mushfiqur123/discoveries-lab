@@ -68,6 +68,37 @@ static int try_repair(void) {
             }
         }
     }
+    if (nC >= 2) {
+        for (int side = 0; side < 2; side++) {
+            int pk = C[side];
+            for (int t2 = 0; t2 < mcount; t2++) {
+                int r = members[t2];
+                if (r == C[0] || r == C[1]) continue;
+                static int fr[NMAX];
+                int nf = 0;
+                for (int x = 0; x < NN; x++) {
+                    if (inS[x] || x == pk || x == r) continue;
+                    int c = 0;
+                    for (int t = 0; t < mcount && !c; t++) {
+                        int m2 = members[t];
+                        if (m2 == pk || m2 == r) continue;
+                        if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+                    }
+                    if (!c) fr[nf++] = x;
+                }
+                for (int i = 0; i < nf; i++)
+                    for (int j2 = i + 1; j2 < nf; j2++)
+                        if (!pair_conf(fr[i], fr[j2])) {
+                            int p1 = mpos[pk], p2 = mpos[r];
+                            del_pos(p1 > p2 ? p1 : p2);
+                            del_pos(p1 > p2 ? p2 : p1);
+                            add_word(fr[i]);
+                            add_word(fr[j2]);
+                            return 1;
+                        }
+            }
+        }
+    }
     for (int a = 0; a < nC; a++) {
         for (int b = a + 1; b < nC; b++) {
             static int fr[NMAX];
