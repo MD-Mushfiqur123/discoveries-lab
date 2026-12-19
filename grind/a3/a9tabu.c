@@ -96,6 +96,24 @@ static int try_repair(void) {
                             add_word(fr[j2]);
                             return 1;
                         }
+                if (nf >= 3) {
+                    int g1 = -1, g2 = -1, g3 = -1;
+                    g1 = 0;
+                    for (int i = 1; i < nf && g2 < 0; i++)
+                        if (!pair_conf(fr[i], fr[g1])) g2 = i;
+                    if (g2 >= 0)
+                        for (int i = g2 + 1; i < nf && g3 < 0; i++)
+                            if (!pair_conf(fr[i], fr[g1]) && !pair_conf(fr[i], fr[g2])) g3 = i;
+                    if (g3 >= 0) {
+                        int p1 = mpos[pk], p2 = mpos[r];
+                        del_pos(p1 > p2 ? p1 : p2);
+                        del_pos(p1 > p2 ? p2 : p1);
+                        add_word(fr[g1]);
+                        add_word(fr[g2]);
+                        add_word(fr[g3]);
+                        return 1;
+                    }
+                }
             }
         }
     }
