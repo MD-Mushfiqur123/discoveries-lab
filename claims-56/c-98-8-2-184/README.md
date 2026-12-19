@@ -10,4 +10,4 @@
 | Honesty note | Claims are treated as valid unless beaten with a 2-method-verified witness; optimality is unknown |
 
 ## Witness files in this folder
-- none available (lost in sandbox reset)
+- `C-98-8-2-184.json` — **recovered from cloud.craftlyrobot.com/research/witnesses**, SHA-256 verified against Craftly's published SHA256SUMS

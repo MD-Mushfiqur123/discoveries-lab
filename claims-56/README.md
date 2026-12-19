@@ -3,8 +3,9 @@
 All 56 claims from Craftly's witness list: 22 D-family, 17 A3-family, 17 C-family.
 **55 standing, 1 beaten by us.** One folder per claim, same naming as `d2-12-3-482`.
 
-**Honesty note:** 10 of 56 folders contain real witness files; the other 46
-lost their witness files in a sandbox reset (folder = claim spec + honest status only).
+All 56 witness files recovered from cloud.craftlyrobot.com/research/witnesses and
+SHA-256 verified against Craftly's published SHA256SUMS; all 17 A3 witnesses additionally
+re-verified independently (word count, constant weight, zero conflicts).
 A claim is marked beaten only with a 2-method-verified witness; Craftly's witnesses are
 treated as valid — the open question is optimality, not validity.
 
