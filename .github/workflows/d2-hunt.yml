@@ -58,11 +58,7 @@ jobs:
           fi
           if grep -q "^EXT-FOUND" ext-j${{ matrix.idx }}.txt; then
             W=$(sed -n 's/^EXT-FOUND //p' ext-j${{ matrix.idx }}.txt)
-            python3 -c "
-import json
-w = json.load(open('${{ github.event.inputs.seed }}'))
-w.append('$W')
-json.dump(w, open('wit-j${{ matrix.idx }}.json','w'), indent=1)"
+            python3 -c "import json; w=json.load(open('${{ github.event.inputs.seed }}')); w.append('$W'); json.dump(w, open('wit-j${{ matrix.idx }}.json','w'), indent=1)"
             python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
             grep -q VALID verify-j${{ matrix.idx }}.txt && FOUND=yes
           fi
