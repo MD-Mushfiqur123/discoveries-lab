@@ -3,9 +3,10 @@ name: d2-hunt
 on:
   workflow_dispatch:
     inputs:
-      size:    { description: 'code size target',   default: '17' }
-      d:       { description: 'min ID-distance',    default: '7' }
-      maxlen:  { description: 'max word length',    default: '12' }
+      # pool mode: leave size/d/maxlen EMPTY to read pool/TARGET.txt (one pool, one problem)
+      size:    { description: 'code size target (empty = pool file)',   default: '' }
+      d:       { description: 'min ID-distance (empty = pool file)',    default: '' }
+      maxlen:  { description: 'max word length (empty = pool file)',    default: '' }
       jobs:    { description: 'parallel jobs (max 20)', default: '20' }
       seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
       seed:    { description: 'seed witness path',  default: 'claims-56/d2-12-7-16/D2-12-7-16.json' }
@@ -23,11 +24,30 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       idx: ${{ steps.mk.outputs.idx }}
+      size: ${{ steps.mk.outputs.size }}
+      d: ${{ steps.mk.outputs.d }}
+      maxlen: ${{ steps.mk.outputs.maxlen }}
     steps:
+      - uses: actions/checkout@v4
       - id: mk
         run: |
           N=${{ github.event.inputs.jobs }}
           echo "idx=$(python3 -c "import json;print(json.dumps(list(range(int('$N')))))")" >> $GITHUB_OUTPUT
+          LINE=$(cat pool/TARGET.txt)
+          SET=$(echo "$LINE" | awk '{print $1}')
+          if [ -z "${{ github.event.inputs.size }}" ]; then
+            if [ "$SET" != "d2" ]; then
+              echo "::error::Pool is on '$SET' — d2-hunt is idle. Switch pool/TARGET.txt to 'd2 ...' to use this workflow."
+              exit 1
+            fi
+            echo "size=$(echo "$LINE" | awk '{print $2}')" >> $GITHUB_OUTPUT
+            echo "d=$(echo "$LINE" | awk '{print $3}')" >> $GITHUB_OUTPUT
+            echo "maxlen=$(echo "$LINE" | awk '{print $4}')" >> $GITHUB_OUTPUT
+          else
+            echo "size=${{ github.event.inputs.size }}" >> $GITHUB_OUTPUT
+            echo "d=${{ github.event.inputs.d }}" >> $GITHUB_OUTPUT
+            echo "maxlen=${{ github.event.inputs.maxlen }}" >> $GITHUB_OUTPUT
+          fi
 
   hunt:
     needs: matrix
@@ -44,23 +64,23 @@ jobs:
         run: gcc -O2 -march=native grind/d2/d2tabu.c -o d2tabu -lm
       - name: Exhaustive extension check (instant win if it passes)
         run: |
-          python3 grind/d2/extend_check.py "${{ github.event.inputs.seed }}" ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} ${{ github.event.inputs.size }} | tee ext-j${{ matrix.idx }}.txt || true
+          python3 grind/d2/extend_check.py "${{ github.event.inputs.seed }}" ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.maxlen }} ${{ needs.matrix.outputs.size }} | tee ext-j${{ matrix.idx }}.txt || true
       - name: Search (bitset tabu + exhaustive 2/3-swap repair)
         run: |
           SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
-          ./d2tabu ${{ github.event.inputs.size }} ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} ${{ github.event.inputs.seconds }} "${{ github.event.inputs.seed }}" wit-j${{ matrix.idx }}.json $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
+          ./d2tabu ${{ needs.matrix.outputs.size }} ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.maxlen }} ${{ github.event.inputs.seconds }} "${{ github.event.inputs.seed }}" wit-j${{ matrix.idx }}.json $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
       - name: Verify on FOUND
         id: verify
         run: |
           FOUND=no
           if grep -q "^FOUND" hunt-j${{ matrix.idx }}.log; then
-            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
+            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
             grep -q VALID verify-j${{ matrix.idx }}.txt && FOUND=yes
           fi
           if grep -q "^EXT-FOUND" ext-j${{ matrix.idx }}.txt; then
             W=$(sed -n 's/^EXT-FOUND //p' ext-j${{ matrix.idx }}.txt)
             python3 -c "import json; w=json.load(open('${{ github.event.inputs.seed }}')); w.append('$W'); json.dump(w, open('wit-j${{ matrix.idx }}.json','w'), indent=1)"
-            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ github.event.inputs.d }} ${{ github.event.inputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
+            python3 grind/d2/d2_verify.py wit-j${{ matrix.idx }}.json ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.maxlen }} | tee verify-j${{ matrix.idx }}.txt
             grep -q VALID verify-j${{ matrix.idx }}.txt && FOUND=yes
           fi
           echo "found=$FOUND" >> $GITHUB_OUTPUT
@@ -72,10 +92,10 @@ jobs:
           git fetch origin a3-hunt-findings || true
           git checkout -B a3-hunt-findings $(git rev-parse --verify origin/a3-hunt-findings 2>/dev/null || HEAD)
           mkdir -p hunt
-          cp wit-j${{ matrix.idx }}.json hunt/witness-d2-${{ github.event.inputs.size }}-d${{ github.event.inputs.d }}-j${{ matrix.idx }}.json
+          cp wit-j${{ matrix.idx }}.json hunt/witness-d2-${{ needs.matrix.outputs.size }}-d${{ needs.matrix.outputs.d }}-j${{ matrix.idx }}.json
           cp verify-j${{ matrix.idx }}.txt hunt/
           git add hunt
-          git commit -m "d2-hunt: verified witness D2(ID-dist ${{ github.event.inputs.d }}, len<=${{ github.event.inputs.maxlen }}) size ${{ github.event.inputs.size }} (job ${{ matrix.idx }})"
+          git commit -m "d2-hunt: verified witness D2(ID-dist ${{ needs.matrix.outputs.d }}, len<=${{ needs.matrix.outputs.maxlen }}) size ${{ needs.matrix.outputs.size }} (job ${{ matrix.idx }})"
           git push origin a3-hunt-findings
       - name: Chain next run (24/7)
         if: always() && github.event.inputs.seconds >= '18000'
@@ -85,9 +105,9 @@ jobs:
           sleep 60
           gh workflow run d2-hunt \
             --repo ${{ github.repository }} \
-            -f size=${{ github.event.inputs.size }} \
-            -f d=${{ github.event.inputs.d }} \
-            -f maxlen=${{ github.event.inputs.maxlen }} \
+            -f size= \
+            -f d= \
+            -f maxlen= \
             -f jobs=${{ github.event.inputs.jobs }} \
             -f seconds=${{ github.event.inputs.seconds }} \
             -f seed="${{ github.event.inputs.seed }}" || true
