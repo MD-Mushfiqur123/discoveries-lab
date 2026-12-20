@@ -5,11 +5,12 @@
 #include <time.h>
 #include <math.h>
 
-#define NMAX 8192
-#define MWMAX 128
+#define NMAX 32768
+#define MWMAX 480
 
 static int NN, WW, WLEN, TARGET;
-static uint64_t adj[NMAX][MWMAX];
+static uint64_t *adj;
+#define ADJ(i, k) adj[(size_t)(i) * (size_t)WW + (k)]
 static char words[NMAX][16];
 static int inS[NMAX], members[NMAX], mpos[NMAX], mcount = 0;
 static int confcnt[NMAX];
@@ -24,12 +25,12 @@ static inline uint64_t rnd(void) {
 static inline int conf_with_set(int w) {
     int c = 0;
     for (int t = 0; t < mcount; t++)
-        if ((adj[w][members[t] >> 6] >> (members[t] & 63)) & 1) c++;
+        if ((ADJ(w, members[t] >> 6) >> (members[t] & 63)) & 1) c++;
     return c;
 }
 
 static inline int pair_conf(int a, int b) {
-    return (int)((adj[a][b >> 6] >> (b & 63)) & 1);
+    return (int)((ADJ(a, b >> 6) >> (b & 63)) & 1);
 }
 
 static void add_word(int w) {
@@ -58,7 +59,7 @@ static int try_repair(void) {
             for (int t = 0; t < mcount && !c; t++) {
                 int m2 = members[t];
                 if (m2 == C[a]) continue;
-                if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+                if ((ADJ(x, m2 >> 6) >> (m2 & 63)) & 1) c = 1;
             }
             if (!c) {
                 int p = mpos[C[a]];
@@ -82,7 +83,7 @@ static int try_repair(void) {
                     for (int t = 0; t < mcount && !c; t++) {
                         int m2 = members[t];
                         if (m2 == pk || m2 == r) continue;
-                        if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+                        if ((ADJ(x, m2 >> 6) >> (m2 & 63)) & 1) c = 1;
                     }
                     if (!c) fr[nf++] = x;
                 }
@@ -127,7 +128,7 @@ static int try_repair(void) {
                 for (int t = 0; t < mcount && !c; t++) {
                     int m2 = members[t];
                     if (m2 == C[a] || m2 == C[b]) continue;
-                    if ((adj[x][m2 >> 6] >> (m2 & 63)) & 1) c = 1;
+                    if ((ADJ(x, m2 >> 6) >> (m2 & 63)) & 1) c = 1;
                 }
                 if (!c) fr[nf++] = x;
             }
@@ -168,8 +169,11 @@ int main(int argc, char **argv) {
     uint32_t hdr[2];
     if (fread(hdr, 4, 2, f) != 2) return 1;
     NN = hdr[0]; WW = hdr[1];
+    if (NN > NMAX || WW > MWMAX) { fprintf(stderr, "graph too big (%d > %d or %d > %d)\n", NN, NMAX, WW, MWMAX); return 1; }
+    adj = malloc((size_t)NN * (size_t)WW * 8);
+    if (!adj) { fprintf(stderr, "oom\n"); return 1; }
     for (int i = 0; i < NN; i++)
-        if (fread(adj[i], 8, WW, f) != (size_t)WW) { fprintf(stderr, "graph short\n"); return 1; }
+        if (fread(adj + (size_t)i * (size_t)WW, 8, WW, f) != (size_t)WW) { fprintf(stderr, "graph short\n"); return 1; }
     fclose(f);
     char wpath[300];
     snprintf(wpath, sizeof wpath, "%s.words", argv[1]);
@@ -197,6 +201,27 @@ int main(int argc, char **argv) {
                 if (!inS[j]) add_word(j);
                 break;
             }
+    }
+    /* quoted-token loader: exact-match JSON string tokens (variable-length words OK) */
+    for (int i = 0; i < bl; i++) {
+        if (seedbuf[i] != '"') continue;
+        int q = i + 1;
+        while (q < bl && seedbuf[q] != '"') q++;
+        if (q >= bl) break;
+        int tl = q - i - 1;
+        if (tl == 0 || (tl == 1 && seedbuf[i + 1] == '-')) {
+            for (int j = 0; j < NN; j++)
+                if (words[j][0] == '-' && words[j][1] == 0) {
+                    if (!inS[j]) add_word(j);
+                    break;
+                }
+        } else if (tl > 0 && tl < 16)
+            for (int j = 0; j < NN; j++)
+                if ((int)strlen(words[j]) == tl && !strncmp(words[j], seedbuf + i + 1, tl)) {
+                    if (!inS[j]) add_word(j);
+                    break;
+                }
+        i = q;
     }
     fprintf(stderr, "[tabu] seed=%d target=%d\n", mcount, TARGET);
     while (mcount < TARGET) {
@@ -232,6 +257,12 @@ int main(int argc, char **argv) {
                 cost /= 2;
                 fprintf(stderr, "[tabu] REPAIRED to cost=%d (iters=%ld)\n", (int)cost, iters);
             }
+        }
+        if (cost <= 0) {
+            cost = 0;
+            for (int t = 0; t < mcount; t++) confcnt[members[t]] = conf_with_set(members[t]);
+            for (int t = 0; t < mcount; t++) cost += confcnt[members[t]];
+            cost /= 2;
         }
         if (cost == 0) {
             fprintf(stderr, "[tabu] FEASIBLE size=%d iters=%ld\n", mcount, iters);
@@ -294,6 +325,12 @@ int main(int argc, char **argv) {
             confcnt[v] = cv - cuv;
             cost = newcost;
             acc++;
+            if (cost < best_cost) {
+                cost = 0;
+                for (int t = 0; t < mcount; t++) confcnt[members[t]] = conf_with_set(members[t]);
+                for (int t = 0; t < mcount; t++) cost += confcnt[members[t]];
+                cost /= 2;
+            }
             if (cost < best_cost) {
                 best_cost = (int)cost;
                 bestSize = mcount;

@@ -21,6 +21,7 @@ d2 → size d maxlen       (যেমন: d2 17 7 12)
 | 2 | A3(9,4,8) | 58 (TIE) | 58 | **59** | wall cost=1 — এক স্টেপ দূরে |
 | 3 | A3(9,4,4) | 64 | 65 | **66** | wall cost=3 |
 | 4 | A3(9,4,7) | 106 | 121 | **122** | দূরে, কিন্তু margin বড় |
+| 5+ | D3 পরিবার (14টা) | — | 20–431 | claim+১ | engine তৈরি (d3-hunt): `d3 n d target` লাইনে পুল সুইচ |
 
 Switch rule: 48 ঘণ্টা কোনো FEASIBLE না এলে পরের round; FEASIBLE+verify হলে
 witness commit হবে findings branch-এ, তারপর পরের round।
