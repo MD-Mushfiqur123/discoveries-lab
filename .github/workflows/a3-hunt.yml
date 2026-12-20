@@ -3,10 +3,11 @@ name: a3-hunt
 on:
   workflow_dispatch:
     inputs:
-      n:       { description: 'word length n',        default: '9' }
-      d:       { description: 'min distance d',       default: '4' }
-      w:       { description: 'constant weight w',    default: '8' }
-      target:  { description: 'code size target',     default: '59' }
+      # pool mode: leave n/d/w/target EMPTY to read pool/TARGET.txt (one pool, one problem)
+      n:       { description: 'word length n (empty = pool file)',        default: '' }
+      d:       { description: 'min distance d (empty = pool file)',       default: '' }
+      w:       { description: 'constant weight w (empty = pool file)',    default: '' }
+      target:  { description: 'code size target (empty = pool file)',     default: '' }
       jobs:    { description: 'parallel jobs (max 20)', default: '20' }
       # seconds 21000 = 350 min, nearest safe value under the 360-min GitHub cap
       seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
@@ -25,12 +26,33 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       idx: ${{ steps.mk.outputs.idx }}
+      n: ${{ steps.mk.outputs.n }}
+      d: ${{ steps.mk.outputs.d }}
+      w: ${{ steps.mk.outputs.w }}
+      target: ${{ steps.mk.outputs.target }}
     steps:
+      - uses: actions/checkout@v4
       - id: mk
         run: |
           N=${{ github.event.inputs.jobs }}
           echo "idx=$(python3 -c "import json;print(json.dumps(list(range(int('$N')))))")" >> $GITHUB_OUTPUT
-
+          LINE=$(cat pool/TARGET.txt)
+          SET=$(echo "$LINE" | awk '{print $1}')
+          if [ -z "${{ github.event.inputs.n }}" ]; then
+            if [ "$SET" != "a3" ]; then
+              echo "::error::Pool is on '$SET' — a3-hunt is idle. Switch pool/TARGET.txt to 'a3 ...' to use this workflow."
+              exit 1
+            fi
+            echo "n=$(echo "$LINE" | awk '{print $2}')" >> $GITHUB_OUTPUT
+            echo "d=$(echo "$LINE" | awk '{print $3}')" >> $GITHUB_OUTPUT
+            echo "w=$(echo "$LINE" | awk '{print $4}')" >> $GITHUB_OUTPUT
+            echo "target=$(echo "$LINE" | awk '{print $5}')" >> $GITHUB_OUTPUT
+          else
+            echo "n=${{ github.event.inputs.n }}" >> $GITHUB_OUTPUT
+            echo "d=${{ github.event.inputs.d }}" >> $GITHUB_OUTPUT
+            echo "w=${{ github.event.inputs.w }}" >> $GITHUB_OUTPUT
+            echo "target=${{ github.event.inputs.target }}" >> $GITHUB_OUTPUT
+          fi
   hunt:
     needs: matrix
     runs-on: ubuntu-latest
@@ -44,19 +66,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build graph and engine
         run: |
-          python3 grind/a3/a3gen_graph.py ${{ github.event.inputs.n }} ${{ github.event.inputs.d }} ${{ github.event.inputs.w }} hunt.adj
+          python3 grind/a3/a3gen_graph.py ${{ needs.matrix.outputs.n }} ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.w }} hunt.adj
           gcc -O2 -march=native grind/a3/a9tabu.c -o a9tabu -lm
       - name: Search (tabu/penalty)
         run: |
           SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
           SEEDFILE="${{ github.event.inputs.seed }}"
           [ -f "$SEEDFILE" ] || SEEDFILE=no-seed
-          ./a9tabu hunt.adj ${{ github.event.inputs.seconds }} j${{ matrix.idx }} "$SEEDFILE" ${{ github.event.inputs.target }} $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
+          ./a9tabu hunt.adj ${{ github.event.inputs.seconds }} j${{ matrix.idx }} "$SEEDFILE" ${{ needs.matrix.outputs.target }} $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
       - name: Verify on FEASIBLE
         id: verify
         run: |
           if grep -q FEASIBLE hunt-j${{ matrix.idx }}.log; then
-            python3 grind/a3/a3_verify.py tabu_j${{ matrix.idx }}.json ${{ github.event.inputs.n }} ${{ github.event.inputs.d }} ${{ github.event.inputs.w }} | tee verify-j${{ matrix.idx }}.txt
+            python3 grind/a3/a3_verify.py tabu_j${{ matrix.idx }}.json ${{ needs.matrix.outputs.n }} ${{ needs.matrix.outputs.d }} ${{ needs.matrix.outputs.w }} | tee verify-j${{ matrix.idx }}.txt
             grep -q VALID verify-j${{ matrix.idx }}.txt && echo "found=true" >> $GITHUB_OUTPUT || echo "found=false" >> $GITHUB_OUTPUT
           else
             echo "found=false" >> $GITHUB_OUTPUT
@@ -69,10 +91,10 @@ jobs:
           git fetch origin a3-hunt-findings || true
           git checkout -B a3-hunt-findings $(git rev-parse --verify origin/a3-hunt-findings 2>/dev/null || HEAD)
           mkdir -p hunt
-          cp tabu_j${{ matrix.idx }}.json hunt/witness-n${{ github.event.inputs.n }}-d${{ github.event.inputs.d }}-w${{ github.event.inputs.w }}-${{ github.event.inputs.target }}-j${{ matrix.idx }}.json
+          cp tabu_j${{ matrix.idx }}.json hunt/witness-n${{ needs.matrix.outputs.n }}-d${{ needs.matrix.outputs.d }}-w${{ needs.matrix.outputs.w }}-${{ needs.matrix.outputs.target }}-j${{ matrix.idx }}.json
           cp verify-j${{ matrix.idx }}.txt hunt/
           git add hunt
-          git commit -m "a3-hunt: verified witness A3(${{ github.event.inputs.n }},${{ github.event.inputs.d }},${{ github.event.inputs.w }}) = ${{ github.event.inputs.target }} (job ${{ matrix.idx }})"
+          git commit -m "a3-hunt: verified witness A3(${{ needs.matrix.outputs.n }},${{ needs.matrix.outputs.d }},${{ needs.matrix.outputs.w }}) = ${{ needs.matrix.outputs.target }} (job ${{ matrix.idx }})"
           git push origin a3-hunt-findings
       - name: Chain next run (24/7)
         if: always() && github.event.inputs.seconds >= '18000'
@@ -81,8 +103,7 @@ jobs:
         run: |
           sleep 60
           gh workflow run a3-hunt --ref ${{ github.ref_name }} \
-            -f n=${{ github.event.inputs.n }} -f d=${{ github.event.inputs.d }} \
-            -f w=${{ github.event.inputs.w }} -f target=${{ github.event.inputs.target }} \
+            -f n= -f d= -f w= -f target= \
             -f jobs=${{ github.event.inputs.jobs }} -f seconds=${{ github.event.inputs.seconds }} \
             -f seed="${{ github.event.inputs.seed }}" || echo "chain skipped (will retry on next manual run)"
       - name: Upload log
