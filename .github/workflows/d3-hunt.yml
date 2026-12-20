@@ -1,0 +1,113 @@
+name: d3-hunt
+
+on:
+  workflow_dispatch:
+    inputs:
+      n:       { description: 'max word length n (empty = pool file)', default: '' }
+      d:       { description: 'min ID-distance d (empty = pool file)', default: '' }
+      target:  { description: 'code size target (empty = pool file)', default: '' }
+      jobs:    { description: 'parallel jobs (max 20)', default: '20' }
+      # seconds 21000 = 350 min, nearest safe value under the 360-min GitHub cap
+      seconds: { description: 'search seconds per job (max 21000)', default: '21000' }
+      seed:    { description: 'optional seed file path (empty = random start)', default: '' }
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: d3-hunt
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.mk.outputs.idx }}
+      n: ${{ steps.mk.outputs.n }}
+      d: ${{ steps.mk.outputs.d }}
+      target: ${{ steps.mk.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: mk
+        run: |
+          N=${{ github.event.inputs.jobs }}
+          echo "idx=$(python3 -c "import json;print(json.dumps(list(range(int('$N')))))")" >> $GITHUB_OUTPUT
+          LINE=$(cat pool/TARGET.txt)
+          SET=$(echo "$LINE" | awk '{print $1}')
+          if [ -z "${{ github.event.inputs.n }}" ]; then
+            if [ "$SET" != "d3" ]; then
+              echo "::error::Pool is on '$SET' — d3-hunt is idle. Switch pool/TARGET.txt to 'd3 ...' to use this workflow."
+              exit 1
+            fi
+            echo "n=$(echo "$LINE" | awk '{print $2}')" >> $GITHUB_OUTPUT
+            echo "d=$(echo "$LINE" | awk '{print $3}')" >> $GITHUB_OUTPUT
+            echo "target=$(echo "$LINE" | awk '{print $4}')" >> $GITHUB_OUTPUT
+          else
+            echo "n=${{ github.event.inputs.n }}" >> $GITHUB_OUTPUT
+            echo "d=${{ github.event.inputs.d }}" >> $GITHUB_OUTPUT
+            echo "target=${{ github.event.inputs.target }}" >> $GITHUB_OUTPUT
+          fi
+
+  hunt:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        idx: ${{ fromJson(needs.matrix.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build graph and engine
+        run: |
+          gcc -O2 -march=native grind/d3/mk_graph_d3.c -o mkg
+          ./mkg ${{ needs.matrix.outputs.n }} ${{ needs.matrix.outputs.d }} hunt.adj
+          gcc -O2 -march=native grind/a3/a9tabu.c -o a9tabu -lm
+      - name: Search (tabu/penalty on ID-distance graph)
+        run: |
+          SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
+          SEEDFILE="${{ github.event.inputs.seed }}"
+          [ -f "$SEEDFILE" ] || SEEDFILE=no-seed
+          ./a9tabu hunt.adj ${{ github.event.inputs.seconds }} j${{ matrix.idx }} "$SEEDFILE" ${{ needs.matrix.outputs.target }} $SEED 2>&1 | tee hunt-j${{ matrix.idx }}.log
+      - name: Verify on FEASIBLE
+        id: verify
+        run: |
+          if grep -q FEASIBLE hunt-j${{ matrix.idx }}.log; then
+            python3 grind/d3/d3_verify.py tabu_j${{ matrix.idx }}.json ${{ needs.matrix.outputs.n }} ${{ needs.matrix.outputs.d }} | tee verify-j${{ matrix.idx }}.txt
+            grep -q VALID verify-j${{ matrix.idx }}.txt && echo "found=true" >> $GITHUB_OUTPUT || echo "found=false" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+      - name: Save witness to d3-hunt-findings branch
+        if: steps.verify.outputs.found == 'true'
+        run: |
+          git config user.name "Vibe Agent"
+          git config user.email "vibe@mistral.ai"
+          git fetch origin d3-hunt-findings || true
+          git checkout -B d3-hunt-findings $(git rev-parse --verify origin/d3-hunt-findings 2>/dev/null || HEAD)
+          mkdir -p hunt
+          cp tabu_j${{ matrix.idx }}.json hunt/witness-d3-${{ needs.matrix.outputs.n }}-${{ needs.matrix.outputs.d }}-${{ needs.matrix.outputs.target }}-j${{ matrix.idx }}.json
+          cp verify-j${{ matrix.idx }}.txt hunt/
+          git add hunt
+          git commit -m "d3-hunt: verified witness D3(${{ needs.matrix.outputs.n }},${{ needs.matrix.outputs.d }}) = ${{ needs.matrix.outputs.target }} (job ${{ matrix.idx }})"
+          git push origin d3-hunt-findings
+      - name: Chain next run (24/7)
+        if: always() && github.event.inputs.seconds >= '18000'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh workflow run d3-hunt --ref ${{ github.ref_name }} \
+            -f n= -f d= -f target= \
+            -f jobs=${{ github.event.inputs.jobs }} -f seconds=${{ github.event.inputs.seconds }} \
+            -f seed="${{ github.event.inputs.seed }}" || echo "chain skipped (will retry on next manual run)"
+      - name: Upload log
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d3-log-j${{ matrix.idx }}
+          path: |
+            hunt-j${{ matrix.idx }}.log
+            verify-j${{ matrix.idx }}.txt
