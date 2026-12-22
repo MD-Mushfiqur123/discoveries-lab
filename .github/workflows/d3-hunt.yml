@@ -64,7 +64,7 @@ jobs:
         run: |
           gcc -O2 -march=native grind/d3/mk_graph_d3.c -o mkg
           ./mkg ${{ needs.matrix.outputs.n }} ${{ needs.matrix.outputs.d }} hunt.adj
-          gcc -O2 -march=native grind/a3/a9tabu.c -o a9tabu -lm
+          gcc -O2 -march=native grind/a3/a10tabu.c -o a9tabu -lm
       - name: Search (tabu/penalty on ID-distance graph)
         run: |
           SEED=$(( 1000003 + ${{ matrix.idx }} * 7919 + ${{ github.run_number }} * 104729 ))
