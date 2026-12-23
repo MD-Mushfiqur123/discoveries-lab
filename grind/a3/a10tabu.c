@@ -400,5 +400,20 @@ int main(int argc, char **argv) {
         }
     }
     fprintf(stderr, "[tabu] done best_cost=%d iters=%ld\n", best_cost, iters);
+    /* dump best configuration even without FEASIBLE: records can be recovered
+       by dropping the (few) conflicting words later */
+    if (best_cost > 0 && bestSize > 0) {
+        memcpy(members, bestS, sizeof(int) * bestSize);
+        for (int t = 0; t < bestSize; t++) { inS[members[t]] = 1; mpos[members[t]] = t; }
+        mcount = bestSize;
+        char path[256];
+        snprintf(path, sizeof path, "best_%s.json", tag);
+        FILE *bf = fopen(path, "w");
+        fprintf(bf, "[");
+        for (int t = 0; t < mcount; t++) fprintf(bf, "%s\"%s\"", t ? "," : "", words[members[t]]);
+        fprintf(bf, "]");
+        fclose(bf);
+        fprintf(stderr, "[tabu] DUMPED best_%s.json size=%d cost=%d\n", tag, mcount, best_cost);
+    }
     return 0;
 }
