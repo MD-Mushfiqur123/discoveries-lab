@@ -5,8 +5,8 @@
 #include <time.h>
 #include <math.h>
 
-#define NMAX 32768
-#define MWMAX 480
+#define NMAX 131072
+#define MWMAX 2048
 
 static int NN, WW, WLEN, TARGET;
 static uint64_t *adj;
@@ -271,8 +271,14 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "[tabu] seed=%d target=%d\n", mcount, TARGET);
     while (mcount < TARGET) {
-        int w = (int)(rnd() % NN);
-        if (!inS[w]) add_word(w);
+        int bestc = 1 << 30, pick = -1;
+        for (int x = 0; x < NN; x++) {
+            if (inS[x]) continue;
+            int c = conf_with_set(x);
+            if (c < bestc) { bestc = c; pick = x; }
+        }
+        if (pick < 0) break;
+        add_word(pick);
     }
     while (mcount > TARGET) del_pos((int)(rnd() % mcount));
 
