@@ -7,8 +7,8 @@
 #include <string.h>
 #include <stdint.h>
 
-static char W[32768][12];
-static int LEN[32768];
+static char W[131072][12];
+static int LEN[131072];
 
 static inline int lcs(const char *a, int la, const char *b, int lb) {
     if (la > lb) { const char *t = a; a = b; b = t; int ti = la; la = lb; lb = ti; }
@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
     if (!f) { perror("out"); return 1; }
     uint32_t hdr[2] = { (uint32_t)N, (uint32_t)Wd };
     fwrite(hdr, 4, 2, f);
-    static uint64_t row[512];
+    static uint64_t row[2048];
     long pairs = 0, edges = 0;
     for (int i = 0; i < N; i++) {
         memset(row, 0, sizeof(uint64_t) * (size_t)Wd);
