@@ -53,7 +53,8 @@ int main(int argc, char **argv) {
         memset(row, 0, sizeof(uint64_t) * (size_t)Wd);
         int li = LEN[i];
         const char *wi = W[i];
-        for (int j = i + 1; j < N; j++) {
+        for (int j = 0; j < N; j++) {
+            if (j == i) continue;
             int lj = LEN[j];
             if (li - lj >= d || lj - li >= d) continue;
             pairs++;
