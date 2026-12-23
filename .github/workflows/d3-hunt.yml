@@ -111,3 +111,4 @@ jobs:
           path: |
             hunt-j${{ matrix.idx }}.log
             verify-j${{ matrix.idx }}.txt
+            best_j${{ matrix.idx }}.json
